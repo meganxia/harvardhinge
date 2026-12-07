@@ -1,0 +1,233 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Secret admirers and weekly matches, just for Harvard{% endblock %}
+{% block body_class %}landing{% endblock %}
+
+{% block main %}
+{# The tour's sample people: headshots from static/samples/ (made by make_portraits.py),
+   each picked to fit the name it's shown with. #}
+{% set PICS = {1: "man-025", 2: "woman-034", 3: "man-003", 4: "woman-007", 5: "woman-008", 6: "man-047", 7: "nonbinary-003", 8: "woman-005", 9: "man-002", 10: "nonbinary-001"} %}
+<!-- The home page before you sign in: what Harvard Hinge is, then a
+     clickable tour of the real app in a phone frame (sample people who
+     don't exist). The phone screens use the app's own styles. -->
+
+{% if invited_by %}
+<div class="invite-banner text-center"><i class="bi bi-envelope-heart"></i> <strong>{{ invited_by }}</strong> invited you to Harvard Hinge.
+    Only Harvard students can join, so sign up with HarvardKey or your harvard.edu email.</div>
+{% endif %}
+<section class="landing-hero">
+    <div class="landing-hero-text">
+        {% from "brand.html" import lockup %}<div class="landing-brand">{{ lockup("lockup-lg") }}</div>
+        <h1 class="landing-title">One like a day.<br>One match a week.<br><span class="text-crimson">Only at Harvard.</span></h1>
+        <p class="landing-lead">Send one secret like a day to anyone at Harvard. They won't know it's you unless they like you back.
+            Every Sunday night, a three-question quiz pairs you with your most compatible person: your Weekly Match.</p>
+        <div class="landing-actions">
+            <a class="btn btn-harvardkey btn-lg" href="/auth/harvard"><i class="bi bi-shield-lock-fill"></i> Sign in with HarvardKey</a>
+            <form action="/demo" method="post"><button class="btn btn-outline-crimson btn-lg" type="submit"><i class="bi bi-play-circle"></i> Try the demo</button></form>
+        </div>
+        <p class="small text-muted mt-2">Harvard students only: you sign in on Harvard's official HarvardKey page.
+            <a href="/login">Log in another way</a> · <a href="#how">See how it works</a></p>
+    </div>
+    <div class="phone hero-phone" aria-hidden="true">
+        <div class="phone-screen">
+            <div class="countdown-card love-card mb-3">
+                <div class="love-card-icon"><i class="bi bi-envelope-heart-fill"></i></div>
+                <div class="fw-bold fs-5">Today's Like</div>
+                <div class="small opacity-75 mb-2">Expires in</div>
+                <div class="countdown" data-countdown="{{ midnight }}">
+                    <div><span data-unit="hours">0</span><small>hrs</small></div>
+                    <div><span data-unit="minutes">0</span><small>min</small></div>
+                    <div><span data-unit="seconds">0</span><small>sec</small></div>
+                </div>
+            </div>
+            <div class="fw-bold small mb-2">Suggested for you</div>
+            <div class="demo-suggest-row">
+                {% for photo, name, pct in [(1, "Mateo Greer", 82), (2, "Maya Brooks", 79), (3, "Omar Iyer", 77)] %}
+                    <div class="demo-suggest">
+                        <img src="/static/samples/{{ PICS[photo] }}.jpg" alt="">
+                        <div class="fw-semibold">{{ name }}</div>
+                        <div class="text-crimson fw-bold">{{ pct }}% match</div>
+                        <div class="btn btn-crimson btn-sm w-100 mt-1">Send today's like</div>
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="demo-notes">
+                <div><i class="bi bi-heart-fill"></i> You have a new secret admirer 💌 <span class="ms-auto text-muted">Today</span></div>
+                <div><i class="bi bi-hearts"></i> You and Maya liked each other! <span class="ms-auto text-muted">Today</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- The tour: pick a step on the left (or let it play), and the phone shows that screen -->
+<section class="landing-tour" id="how">
+    <h2 class="landing-h2">How it works</h2>
+    <div class="tour">
+        <ol class="tour-steps">
+            {% for title, text in [
+                ("Send today's like", "Once a day, send a like (with a note, if you want) to anyone at Harvard. It's secret: they can read it and chat with you, but they won't know it's you."),
+                ("Get a secret admirer", "When someone likes you, you'll see it the next time you open the app. If you both send each other a like on the same day, it's a match and you both find out. A like back on another day stays secret."),
+                ("Meet your Weekly Match", "Take a three-question quiz each week. Sunday at 8 PM, everyone is paired with their most compatible person, with the numbers to show why."),
+                ("Profiles that say something", "A photo, your Dream Huzz, your MBTI-style type, and shelves linked from Letterboxd and Strava."),
+                ("Listen along", "Link Spotify to show what you're playing. Others can tap Listen along to hear it with you, like Discord."),
+                ("Go hunting", "Huzz Hunter finds anyone by name, and shows everyone who fits your type."),
+            ] %}
+                <li><button type="button" class="tour-step {{ 'active' if loop.first }}" data-step="{{ loop.index0 }}">
+                    <span class="tour-number">{{ loop.index }}</span>
+                    <span><strong>{{ title }}</strong><span class="tour-text">{{ text }}</span></span>
+                </button></li>
+            {% endfor %}
+        </ol>
+
+        <div class="phone tour-phone" aria-live="polite">
+            <!-- 1. Today's Like: the pop-up for sending it -->
+            <div class="phone-screen tour-screen active" data-screen="0">
+                <div class="demo-profile-top">
+                    <img class="demo-photo" src="/static/samples/{{ PICS[2] }}.jpg" alt="">
+                    <div class="fw-bold fs-5 mt-2">Maya Brooks</div>
+                    <div class="small text-muted">Class of 2028 · Economics · ENFP</div>
+                </div>
+                <div class="demo-modal">
+                    <div class="like-modal-heart"><i class="bi bi-envelope-heart-fill"></i></div>
+                    <div class="fw-bold">Send Maya today's like?</div>
+                    <div class="small text-muted mb-2">This is your one like for today. They won't know it's you unless you match.</div>
+                    <div class="demo-input">Your take on the Quad made my whole week.</div>
+                    <div class="btn btn-crimson w-100 mt-2">Send Maya today's like</div>
+                </div>
+            </div>
+
+            <!-- 2. A secret admirer, then a match -->
+            <div class="phone-screen tour-screen demo-match" data-screen="1">
+                <div class="demo-envelope"><i class="bi bi-envelope-heart-fill"></i></div>
+                <div class="demo-match-title">A secret admirer liked you</div>
+                <div class="love-letter">"You always hold the door at Lamont. Noticed."</div>
+                <div class="demo-divider">then, if you like them back the same day…</div>
+                <div class="demo-match-title">You liked each other!</div>
+                <div class="match-avatars demo-avatars">
+                    <img class="avatar avatar-card" src="/static/samples/{{ PICS[8] }}.jpg" alt="">
+                    <div class="match-heart"><i class="bi bi-heart-fill"></i></div>
+                    <img class="avatar avatar-card" src="/static/samples/{{ PICS[1] }}.jpg" alt="">
+                </div>
+                <div class="btn btn-white w-100"><i class="bi bi-chat-heart-fill"></i> Start chatting</div>
+            </div>
+
+            <!-- 3. Weekly Match -->
+            <div class="phone-screen tour-screen" data-screen="2">
+                <div class="countdown-card inverted-card mb-3 py-3">
+                    <div class="huzz-card-icon"><i class="bi hh-cards"></i></div>
+                    <div class="fw-bold mb-2">This week's match is revealed in</div>
+                    <div class="countdown" data-countdown="{{ reveal_at }}">
+                        <div><span data-unit="days">0</span><small>days</small></div>
+                        <div><span data-unit="hours">0</span><small>hrs</small></div>
+                        <div><span data-unit="minutes">0</span><small>min</small></div>
+                        <div><span data-unit="seconds">0</span><small>sec</small></div>
+                    </div>
+                </div>
+                <div class="card p-3 text-center">
+                    <div class="huzz-week-title fs-4">Your Weekly Match</div>
+                    <img class="demo-photo mx-auto my-2" src="/static/samples/{{ PICS[6] }}.jpg" alt="">
+                    <div class="fw-bold fs-5 mb-1">Jonah Reyes</div>
+                    {{ m.score_numbers({"total": 87, "parts": {"weekly": 91, "personality": 84, "preferences": 88, "interests": 80}}) }}
+                </div>
+            </div>
+
+            <!-- 4. A profile with linked shelves -->
+            <div class="phone-screen tour-screen" data-screen="3">
+                <div class="demo-profile-top">
+                    <img class="demo-photo" src="/static/samples/{{ PICS[5] }}.jpg" alt="">
+                    <div class="fw-bold fs-5 mt-2">Priya Shah</div>
+                    <div class="small text-muted">Class of 2027 · History & Literature · INFJ</div>
+                </div>
+                <div class="card p-3 mb-2 small">
+                    <div class="text-muted fw-semibold mb-1">Dream Huzz</div>
+                    Someone who'll split Felipe's with me at midnight and talk about the ending of Past Lives.
+                </div>
+                {{ m.interests_section([
+                    {"source": "letterboxd", "label": "Letterboxd", "noun": "Favorite films", "link": None, "hidden": False, "items": [
+                        {"name": "Past Lives", "image": "https://upload.wikimedia.org/wikipedia/en/d/da/Past_Lives_film_poster.png", "rating": 5, "liked": 1},
+                        {"name": "Aftersun", "image": "https://upload.wikimedia.org/wikipedia/en/1/11/Aftersun.jpg", "rating": 4.5, "liked": 1},
+                        {"name": "Lady Bird", "image": "https://upload.wikimedia.org/wikipedia/en/6/61/Lady_Bird_poster.jpeg", "rating": 4, "liked": 0},
+                        {"name": "La La Land", "image": "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png", "rating": 4.5, "liked": 0}]},
+                    {"source": "strava", "label": "Strava", "noun": "Recent activities", "link": None, "hidden": False, "items": [
+                        {"name": "Morning run along the Charles", "detail": "5.2 km · 26:14 · 5:03 /km", "kind": "Run"},
+                        {"name": "Head of the Charles practice", "detail": "8.0 km · 38:02", "kind": "Row"}]}
+                ]) }}
+            </div>
+
+            <!-- 5. Listen along -->
+            <div class="phone-screen tour-screen" data-screen="4">
+                <div class="demo-profile-top">
+                    <img class="demo-photo" src="/static/samples/{{ PICS[9] }}.jpg" alt="">
+                    <div class="fw-bold fs-5 mt-2">Leo Park</div>
+                </div>
+                <div class="music-card">
+                    <div class="small fw-semibold text-muted mb-2"><i class="bi bi-spotify text-spotify"></i> What I'm listening to</div>
+                    <div class="d-flex align-items-center gap-3">
+                        <img class="music-art" src="https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02659cd4673230913b3918e0d5" alt="">
+                        <div class="flex-grow-1">
+                            <div class="fw-bold">Espresso</div>
+                            <div class="small text-muted">Sabrina Carpenter</div>
+                            <div class="music-progress"><div style="width: 42%"></div></div>
+                        </div>
+                        <span class="equalizer"><i></i><i></i><i></i></span>
+                    </div>
+                    <div class="btn btn-spotify ig-button w-100 mt-2"><i class="bi bi-headphones"></i> Listen along</div>
+                </div>
+                <div class="demo-listen-bar"><i class="bi bi-headphones"></i> Listening along with <strong>Leo</strong> · Espresso
+                    <span class="btn btn-sm btn-white py-0 px-2 ms-auto">Leave</span></div>
+            </div>
+
+            <!-- 6. Huzz Hunter -->
+            <div class="phone-screen tour-screen" data-screen="5">
+                <div class="search-wrap mb-3"><i class="bi bi-search"></i><div class="form-control pill-input demo-search">Search by name</div></div>
+                <div class="fw-bold mb-2">Everyone</div>
+                <div class="demo-grid">
+                    {% for n, name in [(1, "Mateo Greer"), (2, "Maya Brooks"), (3, "Omar Iyer"), (4, "Ava Chen"), (5, "Priya Shah"), (6, "Jonah Reyes"), (7, "Sky Rivera"), (8, "Zoe Adams"), (9, "Leo Park")] %}
+                        <div class="text-center"><img src="/static/samples/{{ PICS[n] }}.jpg" alt=""><div class="small fw-semibold">{{ name }}</div></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="landing-features">
+    <div class="landing-feature"><i class="bi bi-shield-lock-fill"></i><h3>Harvard only</h3>
+        <p>Everyone signs in with HarvardKey, so every profile is a real Harvard student.</p></div>
+    <div class="landing-feature"><i class="bi bi-incognito"></i><h3>Secret until you match</h3>
+        <p>A like stays anonymous until you like each other on the same day or choose to reveal yourself. You can block anyone, anytime.</p></div>
+    <div class="landing-feature"><i class="bi bi-calendar-heart"></i><h3>Plan the date</h3>
+        <p>Chat, send voice notes, or call. Link Google Calendar to see when you're both free, and pick a spot for your first date.</p></div>
+</section>
+
+<section class="landing-cta">
+    <h2 class="landing-h2 mb-3">Someone's thinking about you.</h2>
+    <div class="landing-actions justify-content-center">
+        <a class="btn btn-harvardkey btn-lg" href="/auth/harvard"><i class="bi bi-shield-lock-fill"></i> Sign up with HarvardKey</a>
+        <form action="/demo" method="post"><button class="btn btn-outline-crimson btn-lg" type="submit">Try the demo</button></form>
+    </div>
+    <p class="small text-muted mt-3">The people on this page are made-up sample profiles. They don't exist.</p>
+</section>
+
+<script src="/static/countdown.js"></script>
+<script>
+    // The tour: tap a step to show its screen; until you do, it plays by itself.
+    (function () {
+        const steps = document.querySelectorAll(".tour-step");
+        const screens = document.querySelectorAll(".tour-screen");
+        let current = 0;
+        function show(index) {
+            current = index;
+            steps.forEach((step, i) => step.classList.toggle("active", i === index));
+            screens.forEach((screen, i) => screen.classList.toggle("active", i === index));
+        }
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const timer = still ? null : setInterval(() => show((current + 1) % steps.length), 6000);
+        steps.forEach(step => step.addEventListener("click", () => {
+            clearInterval(timer);
+            show(Number(step.dataset.step));
+        }));
+    })();
+</script>
+{% endblock %}

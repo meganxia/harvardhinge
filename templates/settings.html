@@ -1,0 +1,54 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% set back_url = "/me" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block main %}
+<h1 class="page-title">Settings</h1>
+<div class="card px-3 mb-4">
+    <a class="list-row" href="/invite">
+        <i class="bi bi-person-plus fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Invite friends</div><div class="small text-muted">Invite Harvard friends to unlock the Weekly Match, compatibility scores, and more</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/setup/profile">
+        <i class="bi bi-pencil fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Edit bio</div><div class="small text-muted">Photo, details, and what's visible</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/setup/personality">
+        <i class="bi bi-person-heart fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Personality quiz</div><div class="small text-muted">Your MBTI-style type · retake it anytime</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/setup/preferences">
+        <i class="bi bi-sliders fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">My type</div><div class="small text-muted">Who you're looking for</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/connections">
+        <i class="bi bi-link-45deg fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Linked accounts</div><div class="small text-muted">Google Calendar, Spotify, Letterboxd, Strava</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/settings/notifications">
+        <i class="bi bi-bell fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Notifications</div><div class="small text-muted">Likes, matches, and your Weekly Match</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/settings/appearance">
+        <i class="bi bi-circle-half fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Appearance</div><div class="small text-muted">Dark mode, motion, and pausing your profile</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+</div>
+
+<div class="card px-3">
+    <a class="list-row" href="/logout">
+        <i class="bi bi-box-arrow-right fs-5 text-crimson"></i>
+        <div class="flex-grow-1 fw-semibold">Log out</div>
+    </a>
+</div>
+{% endblock %}

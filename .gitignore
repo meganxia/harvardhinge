@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+flask_session/
+uploads/
+hinge.db
+.DS_Store
+.env

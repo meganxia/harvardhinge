@@ -1,0 +1,9 @@
+{# The Harvard Hinge lockup: the two-H mark and the stacked "harvard hinge"
+   wordmark, drawn inline so both use exactly the same color (currentColor),
+   in light and dark mode. Same shape as static/logo.svg. #}
+{% macro lockup(size="") %}
+<span class="lockup {{ size }}" aria-label="Harvard Hinge" role="img">
+    <svg class="lockup-mark" viewBox="0 0 446 387" aria-hidden="true"><path fill="currentColor" d="M0 58H79V144H188V0H269V204H367V87H446V339H367V265H269V387H188V204H79V308H0Z"/></svg>
+    <span class="wordmark" aria-hidden="true">harvard<br>hinge</span>
+</span>
+{% endmacro %}

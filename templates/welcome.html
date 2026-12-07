@@ -1,0 +1,83 @@
+{% extends "layout.html" %}
+
+{% block title %}Welcome{% endblock %}
+
+{% block main %}
+<!-- The walkthrough new users see once after sign-up. Each slide is a
+     <section>; the script below shows one at a time. -->
+<div class="welcome" id="welcome">
+    <section class="welcome-slide active">
+        <div class="welcome-art"><span class="welcome-heart welcome-logo"><img src="/static/logo.svg" alt="" width="76" height="76"></span></div>
+        <h1>Welcome to Harvard Hinge</h1>
+        <p>Two ways to find your person. Here's how it works.</p>
+    </section>
+
+    <section class="welcome-slide">
+        <div class="welcome-art"><span class="welcome-heart"><i class="bi bi-envelope-heart-fill"></i></span></div>
+        <h1>One like a day</h1>
+        <p>Every day you get <strong>one</strong> like: Today's Like. Send it to anyone at Harvard, with an optional message.
+           It resets at midnight, and you can send the same person another one tomorrow.</p>
+    </section>
+
+    <section class="welcome-slide">
+        <div class="welcome-art"><span class="welcome-heart"><i class="bi bi-incognito"></i></span></div>
+        <h1>Same day, it's a match</h1>
+        <p>They'll know a secret admirer sent them today's like, but not who, unless you reveal yourself in chat.
+           It's only a match when you both send each other a like <strong>on the same day</strong>: then you're
+           both revealed. A like back on a different day stays secret, just another admirer. Since you only send
+           one like a day, you can make at most one match a day.</p>
+    </section>
+
+    <section class="welcome-slide">
+        <div class="welcome-art"><span class="welcome-heart"><i class="bi hh-cards-fill"></i></span></div>
+        <h1>Weekly Match</h1>
+        <p>Each week, answer a 3-question quiz. Our algorithm weighs it with your personality quiz, your
+           preferences, and your interests, and pairs you with your most compatible person.
+           The reveal is <strong>{{ reveal }}</strong>.</p>
+        <p class="small opacity-75">Message your Weekly Match to keep them. If you don't, it resets with a new quiz every week.</p>
+    </section>
+
+    <section class="welcome-slide">
+        <div class="welcome-art"><span class="welcome-heart"><i class="bi bi-bell-fill"></i></span></div>
+        <h1>Don't miss a match</h1>
+        <p>Get a notification when someone sends you today's like, when you match, and when your Weekly Match is revealed.</p>
+        <button class="btn btn-white mb-2" type="button" data-enable-notifications><i class="bi bi-bell"></i> Turn on notifications</button>
+    </section>
+
+    <div class="welcome-dots" aria-hidden="true"></div>
+    <div class="welcome-actions">
+        <button class="btn btn-link text-white" type="button" data-back hidden>Back</button>
+        <button class="btn btn-white px-4 ms-auto" type="button" data-next>Next</button>
+        <form action="/welcome" method="post" class="ms-auto" data-finish hidden>
+            <button class="btn btn-white px-4" type="submit">Let's go</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const slides = [...document.querySelectorAll(".welcome-slide")];
+        const dots = document.querySelector(".welcome-dots");
+        const back = document.querySelector("[data-back]");
+        const next = document.querySelector("[data-next]");
+        const finish = document.querySelector("[data-finish]");
+        let current = 0;
+
+        slides.forEach(() => dots.append(document.createElement("span")));
+
+        function show(index) {
+            current = index;
+            slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+            [...dots.children].forEach((dot, i) => dot.classList.toggle("active", i === index));
+            const last = index === slides.length - 1;
+            back.hidden = index === 0;
+            next.hidden = last;
+            finish.hidden = !last;
+        }
+
+        next.addEventListener("click", () => show(current + 1));
+        back.addEventListener("click", () => show(current - 1));
+        show(0);
+    })();
+</script>
+{% endblock %}

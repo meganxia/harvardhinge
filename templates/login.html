@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+
+{% block title %}Log In{% endblock %}
+
+{% from "brand.html" import lockup %}
+{% block main %}
+<div>
+    <div class="text-center mb-4">
+        <h1 class="mb-3"><a class="brand" href="/" aria-label="Harvard Hinge home">{{ lockup("lockup-lg") }}</a></h1>
+        <p class="text-muted">Secret admirers and weekly matches, just for Harvard.</p>
+    </div>
+    <div class="card p-4">
+        <!-- Official Harvard sign-in: Google sends Harvard accounts to the HarvardKey page (harvardkey.py) -->
+        <a class="btn btn-harvardkey w-100" href="/auth/harvard"><i class="bi bi-shield-lock-fill"></i> Sign in with HarvardKey</a>
+        <p class="small text-muted text-center mt-2 mb-0">You'll sign in on Harvard's official HarvardKey page. Harvard Hinge never sees your password.</p>
+
+        <div class="or-divider"><span>or</span></div>
+
+        <form action="/demo" method="post" class="mb-2">
+            <button class="btn btn-soft w-100" type="submit"><i class="bi bi-play-circle"></i> Try the demo account</button>
+        </form>
+        <details class="small" {{ "open" if email or not harvardkey }}>
+            <summary class="text-muted">Log in with an email and password (demo accounts)</summary>
+            <form action="/login" method="post" class="mt-2">
+                <div class="mb-2">
+                    <input autocomplete="username" class="form-control" name="email" placeholder="you@college.harvard.edu" type="email" value="{{ email or '' }}" required>
+                </div>
+                <div class="mb-2">
+                    <input autocomplete="current-password" class="form-control" name="password" placeholder="Password" type="password" required>
+                </div>
+                <button class="btn btn-crimson w-100" type="submit">Log In</button>
+            </form>
+        </details>
+        <p class="text-center mt-3 mb-0 small">New here? <a href="/register">Create an account</a> · <a href="/">How it works</a></p>
+    </div>
+</div>
+{% endblock %}

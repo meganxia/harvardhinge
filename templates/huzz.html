@@ -1,0 +1,135 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Weekly Match{% endblock %}
+
+{% block main %}
+
+{% if hold %}
+    <!-- Connected with their Huzz: no weekly reset -->
+    <div class="card p-3 mb-4 d-flex flex-row align-items-center gap-3">
+        <i class="bi bi-heart-fill fs-3 text-crimson"></i>
+        <div class="flex-grow-1">
+            <div class="fw-semibold">You're keeping your Weekly Match</div>
+            <div class="small text-muted">You messaged them, so you're sitting out the weekly quiz.</div>
+        </div>
+        <form action="/huzz/reset" method="post"><button class="btn btn-soft btn-sm" type="submit">Start fresh</button></form>
+    </div>
+{% elif not quiz_closed %}
+    <!-- Countdown to Sunday's reveal (updated every second by the script below) -->
+    <div class="countdown-card inverted-card mb-4">
+        <div class="huzz-card-icon"><i class="bi hh-cards"></i></div>
+        <div class="fw-bold fs-4 mb-2">This week's match is revealed in</div>
+        <div class="countdown" data-countdown="{{ reveal_at }}">
+            <div><span data-unit="days">0</span><small>days</small></div>
+            <div><span data-unit="hours">0</span><small>hrs</small></div>
+            <div><span data-unit="minutes">0</span><small>min</small></div>
+            <div><span data-unit="seconds">0</span><small>sec</small></div>
+        </div>
+        <a class="btn btn-crimson btn-sm mt-3 px-4 rounded-pill" href="/quiz">
+            {% if answered %}<i class="bi bi-check-circle-fill"></i> You're in · Edit answers{% else %}Take this week's quiz{% endif %}
+        </a>
+    </div>
+{% else %}
+    <div class="card p-3 mb-4 d-flex flex-row align-items-center gap-3">
+        <i class="bi hh-cards fs-3 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">This week's match is out</div>
+            <div class="small text-muted">A new quiz opens Monday</div></div>
+    </div>
+{% endif %}
+
+{% if weekly_lock %}
+    <!-- Seeing your Weekly Match is unlocked by inviting friends (invites.py).
+         You're still matched every week; the card stays face down until then. -->
+    <div class="card p-4 mb-3 text-center">
+        <div class="huzz-week-title">Your Weekly Match</div>
+        <div class="locked-match my-3" aria-hidden="true"><i class="bi bi-question-lg"></i><span class="locked-badge"><i class="bi bi-lock-fill"></i></span></div>
+        <h3 class="fw-bold mb-1">{{ "Your match is waiting" if waiting else "Unlock the Weekly Match" }}</h3>
+        <p class="text-muted small mb-3">
+            {% if waiting %}The quiz already paired you with someone. {% endif %}Invite {{ weekly_lock.more }} Harvard {{ "friend" if weekly_lock.more == 1 else "friends" }} to see who{{ " it is" if waiting else " you get each week" }} and message them.
+            You can still take the quiz every week.
+        </p>
+        <a class="btn btn-crimson px-4" href="/invite"><i class="bi bi-person-plus"></i> Invite friends</a>
+    </div>
+{% elif latest %}
+    <!-- Latest Huzz -->
+    <div class="card p-3 mb-3 text-center">
+        <div class="huzz-week-title">Your Weekly Match</div>
+        <div class="fs-5 text-muted mb-3">{{ latest.week | week_label }}</div>
+        <a href="/profile/{{ latest.partner.id }}" class="d-inline-block mx-auto"><span class="avatar-ring">{{ m.avatar(latest.partner, 140, "card") }}</span></a>
+        <h3 class="fw-bold mt-3 mb-2">{{ latest.partner.name }}</h3>
+        {{ m.score_numbers(score) }}
+        <div class="d-flex gap-2 mt-3">
+            <a class="btn btn-soft flex-fill" href="/profile/{{ latest.partner.id }}">View profile</a>
+            {% if chat_id %}
+                <a class="btn btn-crimson flex-fill" href="/chat/{{ chat_id }}"><i class="bi bi-chat-heart-fill"></i> Message</a>
+            {% else %}
+                <form action="/huzz/connect" method="post" class="flex-fill">
+                    <button class="btn btn-crimson w-100" type="submit"><i class="bi bi-chat-heart-fill"></i> Message</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if ideas %}
+        <!-- Date ideas from what you two have in common (dates.py). "Plan it" opens
+             the chat's date planner with the place filled in. -->
+        <div class="card p-3 mb-3">
+            <div class="fw-bold mb-2"><i class="bi bi-stars text-crimson"></i> Date ideas for you two</div>
+            {% for idea in ideas %}
+                <div class="list-row">
+                    <span class="date-idea-icon"><i class="bi {{ idea.icon }}"></i></span>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">{{ idea.title }}</div>
+                        <div class="small text-muted">{{ idea.why }}</div>
+                    </div>
+                    {% if date_lock %}
+                        <a class="btn btn-soft btn-sm" href="/invite" title="Invite {{ date_lock.more }} more to unlock Plan a date"><i class="bi bi-lock-fill"></i> Plan it</a>
+                    {% elif chat_id %}
+                        <a class="btn btn-soft btn-sm" href="/chat/{{ chat_id }}?plan={{ idea.place | urlencode }}">Plan it</a>
+                    {% else %}
+                        <form action="/huzz/connect" method="post">
+                            <input type="hidden" name="plan" value="{{ idea.place }}">
+                            <button class="btn btn-soft btn-sm" type="submit">Plan it</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if side_by_side %}
+        <div class="card p-3 mb-4">
+            <div class="fw-semibold mb-2">How you both answered</div>
+            {% for question, mine, theirs in side_by_side %}
+                <div class="small {{ 'border-bottom pb-2 mb-2' if not loop.last }}">
+                    <div class="text-muted mb-1">{{ question }}</div>
+                    <div><strong>You:</strong> {{ mine }}</div>
+                    <div><strong>{{ latest.partner.name.split()[0] }}:</strong> {{ theirs }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if past %}
+        <div class="fw-semibold mb-1">Past matches</div>
+        <div class="card px-3">
+            {% for p in past %}
+                <a class="list-row" href="/profile/{{ p.partner.id }}">
+                    {{ m.avatar(p.partner, 48) }}
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">{{ p.partner.name }}</div>
+                        <div class="small text-muted">{{ p.week | week_label }}</div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% else %}
+    <div class="text-center text-muted py-4">
+        <i class="bi hh-cards fs-1 d-block mb-2"></i>
+        No Weekly Match yet. Take the weekly quiz and check back Sunday night.
+    </div>
+{% endif %}
+<script src="/static/countdown.js"></script>
+{% endblock %}

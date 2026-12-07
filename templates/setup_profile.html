@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+
+{# Editing (after sign-up) gets a back button to Settings. #}
+{% set back_url = "/settings" if g.user.setup_step >= 3 else None %}
+
+{% block title %}Your Profile{% endblock %}
+
+{# Show a "visible on profile" switch for a hideable field. If the form was
+   just submitted with an error, keep what the user chose; otherwise use the
+   saved setting. #}
+{% macro show_switch(field) %}
+    {% set name = "show_" ~ field %}
+    {% set on = (name in form) if form else user[name] %}
+    <div class="form-check form-switch small mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" name="{{ name }}" id="{{ name }}" {{ "checked" if on }}>
+        <label class="form-check-label text-muted" for="{{ name }}">Show on profile</label>
+    </div>
+{% endmacro %}
+
+{% block main %}
+{% set v = form if form else user %}
+<div>
+    {% if not editing %}<p class="text-muted mb-1">Step 1 of 3</p>{% endif %}
+    <h2>{{ "Edit your profile" if editing else "Build your profile" }}</h2>
+    <p class="text-muted">Anything you hide is still used for matching. It just won't appear on your profile.</p>
+
+    <form action="/setup/profile" method="post" enctype="multipart/form-data">
+        <div class="card p-4 mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <label class="form-label fw-semibold mb-0">Headshot <span class="text-muted fw-normal small">(optional)</span></label>
+                {{ show_switch("photo") }}
+            </div>
+            <div class="d-flex gap-3 align-items-center">
+                {% if user.photo %}
+                    <img class="avatar" src="/photo/{{ user.id }}" alt="Your current photo" style="width: 96px; height: 96px;">
+                {% endif %}
+                <div class="flex-grow-1">
+                    <input class="form-control" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+                    <div class="form-text">
+                        One photo: a clear headshot of just you, against a plain white background.
+                        JPEG, PNG, or WebP, under 5 MB.{% if user.photo %} Leave empty to keep your current photo.{% else %} Without one, you get a cartoon picture.{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card p-4 mb-3">
+            <div class="mb-3">
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Class year</label>{{ show_switch("year") }}</div>
+                <input class="form-control" name="class_year" type="number" min="2020" max="2035" placeholder="2029" value="{{ v.class_year or '' }}" required>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Concentration</label>{{ show_switch("concentration") }}</div>
+                <select class="form-select" name="concentration" required>
+                    <option value="" disabled {{ "selected" if not v.concentration }}>Choose...</option>
+                    {% for c in concentrations %}
+                        <option {{ "selected" if v.concentration == c }}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Hometown</label>{{ show_switch("hometown") }}</div>
+                <input class="form-control" name="hometown" maxlength="60" placeholder="Chicago, IL" value="{{ v.hometown or '' }}" required>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Intended Career <span class="text-muted fw-normal small">(optional · shown under your name)</span></label>{{ show_switch("job") }}</div>
+                <input class="form-control" name="intended_job" maxlength="60" placeholder="e.g. Future surgeon, or Product manager" value="{{ v.intended_job or '' }}">
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Dream Huzz <span class="text-muted fw-normal small">(optional)</span></label>{{ show_switch("about") }}</div>
+                <textarea class="form-control" name="about" rows="4" maxlength="{{ max_about }}" placeholder="Who you're hoping to meet: what makes you laugh, your ideal first date, your hot take on Annenberg...">{{ v.about or '' }}</textarea>
+                <div class="form-text">Up to {{ max_about }} characters.</div>
+            </div>
+            <div>
+                <div class="d-flex justify-content-between"><label class="form-label fw-semibold">Political leaning</label>{{ show_switch("politics") }}</div>
+                <div class="scale">
+                    <span class="scale-label">Liberal</span>
+                    {% for value, label in POLITICS.items() %}
+                        <input class="btn-check" type="radio" name="politics" id="politics-{{ value }}" value="{{ value }}"
+                               {{ "checked" if (v.politics|string) == (value|string) }} required>
+                        <label class="btn btn-outline-secondary rounded-circle" for="politics-{{ value }}" title="{{ label }}">{{ value }}</label>
+                    {% endfor %}
+                    <span class="scale-label high">Conservative</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn btn-crimson btn-lg w-100" type="submit">{{ "Save" if editing else "Next: preferences" }}</button>
+    </form>
+</div>
+{% endblock %}

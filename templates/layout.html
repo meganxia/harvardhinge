@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- AI citation: templates were generated with the help of Claude (Anthropic),
+     following the layout structure of CS50's Finance. -->
+{# A profile pop-up (embed) uses the exact light or dark mode of the page that opened it. #}
+<html lang="en" data-theme="{{ request.args.theme if embed and request.args.theme in ['light', 'dark'] else (g.user.theme if g.user else 'system') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="initial-scale=1, width=device-width, viewport-fit=cover">
+    <!-- Pick light or dark before the page draws, so it never flashes the wrong theme.
+         "system" follows the device's own dark-mode setting. -->
+    <script>
+        (function () {
+            var theme = document.documentElement.dataset.theme;
+            if (theme === "system") {
+                theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.dataset.bsTheme = theme;
+        })();
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+    <link href="/static/logo.svg" rel="icon" type="image/svg+xml">
+    <title>Harvard Hinge: {% block title %}{% endblock %}</title>
+    {% if embed %}
+        {# Inside the desktop profile pop-up: links and forms open in the page around it. #}
+        <base target="_parent">
+    {% endif %}
+</head>
+{# in_shell: this page is in the frame of the listening shell (shell.html),
+   which holds the listen-along bar, so the music keeps playing between pages. #}
+{% set in_shell = listening_with and request.headers.get("Sec-Fetch-Dest") == "iframe" and not embed %}
+<body class="{{ 'reduce-motion' if g.user and g.user.reduce_motion }} {{ 'embedded' if embed }} {{ 'in-shell' if in_shell }} {% block body_class %}{% endblock %}" data-sounds="{{ 'off' if g.user and not g.user.sounds else 'on' }}">
+    {% set signed_in = g.user and g.user.setup_step >= 3 and not embed %}
+
+    <!-- The top bar on every page: the logo in the middle, and in the upper
+         right the notifications heart (with a red dot for new ones). Profiles
+         and Settings leave the heart out: your own profile has the settings
+         gear there instead. During sign-up there's just a Log out link. -->
+    {% set on_profile = request.path == "/me" or request.path.startswith("/profile") %}
+    {% set in_settings = request.path.startswith("/settings") or request.path.startswith("/setup") or request.path in ("/connections", "/invite", "/rewind") %}
+    {% if signed_in and request.path != "/huzz/reveal" %}
+        <header class="topbar">
+            <div class="topbar-inner">
+                <span class="topbar-spacer"></span>
+                {% from "brand.html" import lockup %}<a class="brand topbar-logo" href="/">{{ lockup() }}</a>
+                {% if request.path == "/me" %}
+                    <a class="topbar-heart" href="/settings" aria-label="Settings"><i class="bi bi-gear"></i></a>
+                {% elif on_profile or in_settings %}
+                    <span class="topbar-spacer"></span>
+                {% else %}
+                    <a class="topbar-heart" href="/activity" aria-label="Updates">
+                        <i class="bi bi-heart"></i>{% if notification_badge %}<span class="heart-dot" title="New updates"></span>{% endif %}
+                    </a>
+                {% endif %}
+            </div>
+        </header>
+    {% elif g.user and not signed_in and not embed %}
+        <div class="text-end px-3 pt-2"><a class="small text-muted" href="/logout">Log out</a></div>
+    {% endif %}
+
+    <main class="app">
+        {# A page can set back_url (e.g. {% set back_url = "/settings" %}) to get a back button. #}
+        {% if back_url and not embed %}
+            {# back_history pages (profiles) go back to wherever you came from, if it was this site. #}
+            <a class="back-link" href="{{ back_url }}" {% if back_history %}onclick="if (document.referrer.startsWith(location.origin)) { history.back(); return false; }"{% endif %}><i class="bi bi-chevron-left"></i> Back</a>
+        {% endif %}
+
+        {# Messages belong to the main page, not the profile pop-up. #}
+        {% with messages = get_flashed_messages(with_categories=true) if not embed else [] %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category if category != 'message' else 'info' }} text-center small">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block main %}{% endblock %}
+    </main>
+
+    <!-- Bottom tab bar (a sidebar on computers), like Instagram: Weekly Match, Today's Like (home), Huzz Hunter (search), Roster, and your profile last -->
+    {% if signed_in %}
+        {% set path = request.path %}
+        <nav class="tabbar">
+            <div class="tabbar-inner">
+                {# On a computer the tabs are a sidebar, with the logo on top (CSS hides this on phones). #}
+                {% from "brand.html" import lockup %}<a class="sidebar-logo" href="/" aria-label="Harvard Hinge home">{{ lockup() }}</a>
+                <a class="tab {{ 'active' if path.startswith('/huzz') or path.startswith('/quiz') }}" href="/huzz">
+                    <i class="bi hh-cards{{ '-fill' if path.startswith('/huzz') or path.startswith('/quiz') }}"></i>Weekly Match
+                    {% if quiz_waiting %}<span class="tab-dot" title="You haven't taken this week's quiz"></span>{% endif %}
+                </a>
+                <a class="tab {{ 'active' if path == '/' }}" href="/">
+                    <i class="bi bi-envelope-heart{{ '-fill' if path == '/' }}"></i>Today's Like
+                    {% if like_left %}<span class="tab-dot" title="You still have today's like"></span>{% endif %}
+                </a>
+                <a class="tab {{ 'active' if path == '/search' or path.startswith('/profile') and path != '/profile/' ~ g.user.id }}" href="/search">
+                    <i class="bi bi-search"></i>Huzz Hunter
+                </a>
+                <a class="tab {{ 'active' if path.startswith('/roster') or path.startswith('/chat') }}" href="/roster">
+                    <i class="bi bi-people{{ '-fill' if path.startswith('/roster') }}"></i>Roster
+                    {% if roster_unread %}<span class="tab-dot" title="New messages"></span>{% endif %}
+                </a>
+                <a class="tab {{ 'active' if path in ['/me', '/settings'] or path.startswith('/setup') }}" href="/me">
+                    <span class="tab-avatar {{ 'active' if path in ['/me', '/settings'] or path.startswith('/setup') }}">
+                        {% if my_avatar.photo_url %}<img src="{{ my_avatar.photo_url }}" alt="">{% else %}{{ my_avatar.initials }}{% endif %}
+                    </span>Profile
+                </a>
+            </div>
+        </nav>
+
+        <!-- Listening along with someone (Spotify), like Discord. static/listen.js
+             fills in their current song and follows them to the next one.
+             Inside the listening shell, the shell has the bar instead. -->
+        {% if in_shell %}
+            <script>
+                // Sign-in pages and other sites can't open inside a frame: open them in the whole window.
+                document.addEventListener("click", function (event) {
+                    const link = event.target.closest("a[href]");
+                    if (link && !link.target && (link.origin !== location.origin
+                            || /^\/(spotify|calendar|strava)\/connect|^\/logout/.test(link.pathname))) {
+                        link.target = "_top";
+                    }
+                });
+            </script>
+        {% elif listening_with %}
+            <div class="listen-bar" id="listen-bar">
+                <div class="listen-bar-top">
+                    <i class="bi bi-headphones"></i>
+                    <span class="flex-grow-1 text-truncate">Listening along with <strong>{{ listening_with.name.split()[0] }}</strong><span data-track></span></span>
+                    <form action="/listen/leave" method="post" class="m-0">
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <button class="btn btn-sm btn-white py-0 px-2" type="submit">Leave</button>
+                    </form>
+                </div>
+                <div data-player></div>
+            </div>
+            <script src="/static/listen.js"></script>
+        {% endif %}
+
+        <!-- "Someone is calling you" banner, filled in by static/incoming.js -->
+        <a id="incoming-call" class="incoming-call" href="#" hidden>
+            <i class="bi bi-telephone-inbound-fill"></i>
+            <span><strong data-caller></strong> is calling you</span>
+            <span class="btn btn-sm btn-white ms-auto">Answer</span>
+        </a>
+        <script src="/static/incoming.js"></script>
+        <!-- Pops up new likes and matches as notifications (static/notify.js) -->
+        <div id="toast-area" class="toast-area" aria-live="polite"></div>
+        <script src="/static/notify.js"></script>
+
+        <!-- On a computer, tapping someone's profile opens it in this pop-up
+             instead of leaving the page; on a phone it opens as a page with Back. -->
+        <div class="modal fade" id="profile-popup" tabindex="-1" aria-label="Profile" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable profile-popup-dialog">
+                <div class="modal-content profile-popup">
+                    <button class="profile-popup-close" type="button" data-bs-dismiss="modal" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+                    <iframe title="Profile"></iframe>
+                </div>
+            </div>
+        </div>
+        <script src="/static/popup.js"></script>
+    {% endif %}
+
+    <script src="/static/sounds.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

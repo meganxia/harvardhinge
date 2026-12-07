@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+{% set back_url = "/settings" %}
+
+{% block title %}Invite friends{% endblock %}
+
+{% block main %}
+<!-- Invite Harvard friends. Each friend who finishes signing up unlocks one
+     more feature: Weekly Match, compatibility, planning dates, then Rewind. -->
+<div class="text-center mb-3">
+    <div class="invite-count">{{ count }}</div>
+    <h1 class="page-title mb-1">{{ "friend" if count == 1 else "friends" }} joined</h1>
+    <p class="text-muted small mb-0">
+        {% if next_perk %}Invite {{ next_perk.more }} more to unlock <strong>{{ next_perk.name }}</strong>.
+        {% else %}You've unlocked everything. Thank you for helping Harvard Hinge grow!{% endif %}
+    </p>
+</div>
+
+<div class="alert alert-light border small d-flex gap-2 align-items-start">
+    <i class="bi bi-shield-lock-fill text-crimson"></i>
+    <div>Only Harvard students can join. Your friends sign up with HarvardKey or their harvard.edu email,
+        and they count once they've finished setting up their profile.</div>
+</div>
+
+<!-- Your link: copy it, or send it with any app (share_options() in app.py). -->
+<div class="card p-3 mb-3">
+    <div class="fw-semibold mb-2">Your invite link</div>
+    <div class="input-group mb-3">
+        <input class="form-control" id="invite-link" value="{{ link }}" readonly aria-label="Your invite link">
+        <button class="btn btn-crimson" type="button" id="copy-invite"><i class="bi bi-copy"></i> Copy</button>
+    </div>
+    <div class="fw-semibold small text-muted mb-2">Send it with</div>
+    <div class="share-grid">
+        {# AirDrop and everything else on your phone or Mac: the system share sheet. Hidden where there isn't one. #}
+        <button class="share-option d-none" type="button" id="share-invite">
+            <span class="share-icon share-airdrop"><i class="bi bi-broadcast"></i></span>AirDrop &amp; more
+        </button>
+        {% for key, label, icon, url in share %}
+            <a class="share-option" href="{{ url }}" data-share="{{ key }}"
+               {% if url.startswith("http") %}target="_blank" rel="noopener"{% endif %}>
+                <span class="share-icon share-{{ key }}"><i class="bi {{ icon }}"></i></span>{{ label }}
+            </a>
+        {% endfor %}
+        <button class="share-option" type="button" id="copy-message">
+            <span class="share-icon share-copy"><i class="bi bi-link-45deg"></i></span>Copy message
+        </button>
+    </div>
+    <div class="small text-muted mt-2 d-none" id="share-note"></div>
+</div>
+
+<!-- Or invite someone by their Harvard email -->
+<div class="card p-3 mb-3">
+    <div class="fw-semibold mb-2">Invite by Harvard email</div>
+    {% if emailed %}
+        <div class="small mb-2"><i class="bi bi-check-circle-fill text-success"></i> Saved. When <strong>{{ emailed }}</strong> joins, you get credit.</div>
+        <a class="btn btn-crimson w-100 mb-2" href="{{ mailto }}"><i class="bi bi-envelope"></i> Send them the invite</a>
+    {% endif %}
+    <form action="/invite" method="post" class="d-flex gap-2">
+        <input class="form-control" type="email" name="email" placeholder="friend@college.harvard.edu" required
+               pattern=".+@([A-Za-z0-9-]+\.)*harvard\.edu" title="A harvard.edu email address" autocomplete="off">
+        <button class="btn btn-soft text-nowrap" type="submit">Invite</button>
+    </form>
+</div>
+
+<!-- What each number of invites unlocks -->
+<h2 class="section-title">Unlock with invites</h2>
+<div class="card px-3 mb-3">
+    {% for perk in perks %}
+        {% set url = {"weekly": "/huzz", "compat": "/search", "date": "/roster", "rewind": "/rewind"}[perk.key] %}
+        <a class="list-row {{ 'perk-locked' if not perk.unlocked }}" href="{{ url }}">
+            <span class="perk-icon {{ 'on' if perk.unlocked }}"><i class="bi {{ perk.icon }}"></i></span>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ perk.name }}</div>
+                <div class="small text-muted">{{ perk.about }}</div>
+            </div>
+            {% if perk.unlocked %}
+                <span class="small text-success fw-semibold text-nowrap"><i class="bi bi-unlock-fill"></i> Unlocked</span>
+            {% else %}
+                <span class="small text-muted text-nowrap"><i class="bi bi-lock-fill"></i> {{ perk.needed }} {{ "invite" if perk.needed == 1 else "invites" }}</span>
+            {% endif %}
+        </a>
+    {% endfor %}
+</div>
+
+{% if joined or pending %}
+    <h2 class="section-title">Your invites</h2>
+    <div class="card px-3 mb-3">
+        {% for person in joined %}
+            <a class="list-row" href="/profile/{{ person.id }}">
+                {{ m.avatar(person, 40) }}
+                <div class="flex-grow-1 fw-semibold">{{ person.name }}</div>
+                <span class="small text-success text-nowrap"><i class="bi bi-check-circle-fill"></i> Joined</span>
+            </a>
+        {% endfor %}
+        {% for email in pending %}
+            <div class="list-row">
+                <span class="perk-icon"><i class="bi bi-envelope"></i></span>
+                <div class="flex-grow-1 small text-truncate">{{ email }}</div>
+                <span class="small text-muted text-nowrap">Invited</span>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<script>
+    // Copy the link or the whole message, or open the phone's share sheet
+    // (AirDrop, Messages, and any app installed) where there is one.
+    const link = document.getElementById("invite-link");
+    const message = {{ message|tojson }};
+    const note = document.getElementById("share-note");
+    async function copyText(text) {
+        try { await navigator.clipboard.writeText(text); }
+        catch { link.select(); document.execCommand("copy"); }
+    }
+    function say(text) {
+        note.textContent = text;
+        note.classList.remove("d-none");
+    }
+    const copy = document.getElementById("copy-invite");
+    copy.addEventListener("click", async () => {
+        await copyText(link.value);
+        copy.innerHTML = '<i class="bi bi-check2"></i> Copied';
+        setTimeout(() => copy.innerHTML = '<i class="bi bi-copy"></i> Copy', 1800);
+    });
+    document.getElementById("copy-message").addEventListener("click", async () => {
+        await copyText(message);
+        say("Message copied. Paste it anywhere: Discord, GroupMe, Slack, your Notes app...");
+    });
+    // Instagram has no share link: copy the message, then open your DMs to paste it.
+    document.querySelector('[data-share="instagram"]').addEventListener("click", () => {
+        copyText(message);
+        say("Message copied. Paste it into an Instagram DM or your story.");
+    });
+    const share = document.getElementById("share-invite");
+    if (navigator.share) {
+        share.classList.remove("d-none");
+        share.addEventListener("click", () => navigator.share({ title: "Harvard Hinge", text: message }).catch(() => {}));
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Today's Like{% endblock %}
+
+{% block main %}
+<!-- On top: your all-time totals, each saying what it counts. -->
+<div class="love-stats card mb-3">
+    <a href="/roster">
+        <div class="stat-number">{{ matches }}</div>
+        <div class="stat-title">{{ "match" if matches == 1 else "matches" }}</div>
+        <div class="stat-label">People who liked you back on the same day you liked them</div>
+    </a>
+    <a href="/activity">
+        <div class="stat-number">{{ likes }}</div>
+        <div class="stat-title">{{ "like" if likes == 1 else "likes" }} received</div>
+        <div class="stat-label">Secret admirers who sent you their daily like</div>
+    </a>
+    <a href="/roster">
+        <div class="stat-number">{{ dates }}</div>
+        <div class="stat-title">{{ "date" if dates == 1 else "dates" }} planned</div>
+        <div class="stat-label">Date invites in your chats that got a yes</div>
+    </a>
+</div>
+
+<!-- Then today's like and when it expires, in one card. -->
+<div class="countdown-card love-card mb-3">
+    {% if liked %}
+        <a href="/profile/{{ liked.profile.id }}" class="love-card-photo">{{ m.avatar(liked.profile, 72, "card") }}</a>
+        <div class="fw-bold fs-5 mt-2">Today's Like sent to {{ liked.profile.name.split()[0] }}</div>
+        {% if liked.message %}<div class="love-card-message">"{{ liked.message }}"</div>{% endif %}
+        <div class="small opacity-75 mt-1 mb-2">
+            {% if liked.matched %}<i class="bi bi-heart-fill"></i> It's a match!{% else %}<i class="bi bi-incognito"></i> Sent secretly. If {{ liked.profile.name.split()[0] }} likes you back today, it's a match{% endif %}
+            · Your next like unlocks in
+        </div>
+    {% else %}
+        <div class="love-card-icon"><i class="bi bi-envelope-heart-fill"></i></div>
+        <div class="fw-bold fs-4">Today's Like</div>
+        <div class="small opacity-75 mb-2">You have 1 like to send. It expires in</div>
+    {% endif %}
+    <div class="countdown" data-countdown="{{ resets_at }}">
+        <div><span data-unit="hours">0</span><small>hrs</small></div>
+        <div><span data-unit="minutes">0</span><small>min</small></div>
+        <div><span data-unit="seconds">0</span><small>sec</small></div>
+    </div>
+    {% if liked %}
+        <a class="btn btn-white btn-sm mt-3 px-4" href="/chat/{{ liked.chat_id }}">Start chatting</a>
+    {% else %}
+        <a class="btn btn-white btn-sm mt-3 px-4" href="/search">Find someone</a>
+    {% endif %}
+</div>
+
+
+{% if suggested %}
+    <!-- Instagram-style "Suggested for you" cards, scrolling sideways -->
+    <div class="fw-bold mb-2">Suggested for you</div>
+    <div class="carousel-row mb-3">
+        {% for s in suggested %}{{ m.suggest_card(s, sent_today, "/") }}{% endfor %}
+    </div>
+{% endif %}
+
+<!-- Updates: just matches and secret admirers. Tapping one replays its screen. -->
+<div class="d-flex align-items-baseline justify-content-between mb-2">
+    <div class="fw-bold"><i class="bi bi-heart-fill text-crimson"></i> Updates</div>
+    <a class="small text-muted" href="/activity">See all</a>
+</div>
+{% if notifications %}
+    <div class="card px-3 mb-3">
+        {% for item in notifications %}
+            <a class="list-row" href="{{ item.link }}">
+                <span class="notification-icon {{ item.kind }}"><i class="bi {{ 'bi-hearts' if item.kind == 'match' else 'bi-heart-fill' }}"></i></span>
+                <div class="flex-grow-1 {{ 'fw-semibold' if item.new }}">{{ item.text }}</div>
+                <span class="small text-muted text-nowrap">{{ item.when }}</span>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card text-center text-muted small py-4 mb-3">No matches or secret admirers yet.</div>
+{% endif %}
+
+{{ m.like_modal(max_note_length) }}
+<script src="/static/countdown.js"></script>
+{% endblock %}

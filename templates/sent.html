@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Today's Like sent{% endblock %}
+
+{% block main %}
+<!-- Shown once after sending a love note: an envelope seals and flies off.
+     Pure CSS (see "Love note sent" in styles.css); Reduce motion skips it. -->
+<div class="match-screen sent-screen">
+    {% for left, delay, duration, size in [(12, 0.4, 7, 1.1), (34, 1.6, 9, 0.9), (62, 0.8, 8, 1.3), (84, 2.2, 9, 1)] %}
+        <i class="bi bi-heart-fill floating-heart" style="left: {{ left }}%; font-size: {{ size }}rem; animation-duration: {{ duration }}s; animation-delay: {{ delay }}s;"></i>
+    {% endfor %}
+
+    <div class="sent-envelope"><i class="bi bi-envelope-heart-fill"></i></div>
+    <div class="match-title sent-title">Today's Like sent</div>
+    <p class="recap-sub mb-4">
+        {% if sent.revealed %}
+            {{ sent.name }} will see it's from you.
+        {% else %}
+            {{ sent.name }} won't know it's you unless you match or reveal yourself.
+            If {{ sent.name }} likes you back before midnight, it's a match.
+        {% endif %}
+    </p>
+    <div class="match-actions">
+        <a class="btn btn-white btn-lg w-100 mb-2" href="{{ sent.next }}">Done</a>
+        <a class="btn btn-link text-white" href="/">See Today's Like</a>
+    </div>
+</div>
+{% endblock %}

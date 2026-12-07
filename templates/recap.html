@@ -1,0 +1,58 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}{{ "You liked each other!" if moment.kind != "like" else "A secret admirer liked you" }}{% endblock %}
+
+{% block main %}
+<!-- One notification's full-screen moment. On opening the app, matches come
+     first, then one of these per love note (app.py's recap()). Tapping a
+     notification in the list replays it (replay is true then). -->
+<div class="match-screen" data-sound="{{ 'like' if moment.kind == 'like' else 'match' }}">
+    {% for left, delay, duration, size in [(10, 0, 7, 1.3), (30, 2, 9, 1), (50, 1, 8, 1.6), (72, 3, 10, 1.1), (90, 0.5, 8, 1.4)] %}
+        <i class="bi bi-heart-fill floating-heart" style="left: {{ left }}%; font-size: {{ size }}rem; animation-duration: {{ duration }}s; animation-delay: {{ delay }}s;"></i>
+    {% endfor %}
+
+    {% set next_url = "/activity" if replay else "/" %}
+    {% set next_label = "Back to updates" if replay else ("Next" if remaining else "Keep browsing") %}
+
+    {% if moment.kind in ["match", "connect"] and moment.profile %}
+        {% set huzz = moment.kind == "connect" %}
+        <div class="match-title">{{ "Your Weekly Match messaged you!" if huzz else "You liked each other!" }}</div>
+        <div class="match-avatars">
+            <div class="left">{{ m.avatar(me, 116, "card") }}</div>
+            <div class="match-heart"><i class="bi bi-heart-fill"></i></div>
+            <div class="right">{{ m.avatar(moment.profile, 116, "card") }}</div>
+        </div>
+        <div class="match-details mb-4">
+            <h2 class="fw-bold mb-1">{{ moment.profile.name }}</h2>
+            <p class="opacity-75 mb-0">{{ "Your Weekly Match said yes." if huzz else "You've both been revealed." }}</p>
+        </div>
+        <div class="match-actions">
+            <a class="btn btn-white btn-lg w-100 mb-2" href="/chat/{{ moment.chat_id }}"><i class="bi bi-chat-heart-fill"></i> Start chatting</a>
+            <a class="btn btn-link text-white" href="{{ next_url }}">{{ next_label }}</a>
+        </div>
+    {% else %}
+        <!-- A love note: the sender stays secret unless they already revealed themselves -->
+        <div class="sent-envelope opening">
+            {% if moment.profile %}{{ m.avatar(moment.profile, 110) }}{% else %}<i class="bi bi-envelope-heart-fill"></i>{% endif %}
+        </div>
+        <div class="match-title">
+            {% if moment.profile %}{{ moment.profile.name.split()[0] }} liked you{% else %}A secret admirer liked you{% endif %}
+        </div>
+        {% if moment.message %}
+            <div class="love-letter">"{{ moment.message }}"</div>
+        {% endif %}
+        {# Matches need likes on the same day, so say whether this one can still become one. #}
+        <p class="recap-sub mt-3 mb-4">
+            {% if moment.same_day %}Send them today's like before midnight and it's a match.
+            {% else %}It's only a match if you both like each other on the same day.{% endif %}
+        </p>
+        <div class="match-actions">
+            {% if moment.chat_id %}
+                <a class="btn btn-white btn-lg w-100 mb-2" href="/chat/{{ moment.chat_id }}"><i class="bi bi-chat-heart-fill"></i> Start chatting</a>
+            {% endif %}
+            <a class="btn btn-link text-white" href="{{ next_url }}">{{ next_label }}</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

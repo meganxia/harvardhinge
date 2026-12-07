@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block title %}Register{% endblock %}
+
+{% block main %}
+<div>
+    {% if invited_by %}
+<div class="invite-banner text-center"><i class="bi bi-envelope-heart"></i> <strong>{{ invited_by }}</strong> invited you to Harvard Hinge.
+    Only Harvard students can join, so sign up with HarvardKey or your harvard.edu email.</div>
+{% endif %}
+    <div class="text-center mb-4">
+        <a href="/"><img src="/static/logo.svg" alt="Harvard Hinge home" width="56" height="56" class="mb-2"></a>
+        <h2>Join Harvard Hinge</h2>
+        <p class="text-muted">Then build your profile and take two short quizzes. Takes about 5 minutes.</p>
+    </div>
+    <div class="card p-4">
+        <!-- New accounts come from HarvardKey: your Harvard name and email, no new password -->
+        <a class="btn btn-harvardkey w-100" href="/auth/harvard"><i class="bi bi-shield-lock-fill"></i> Sign up with HarvardKey</a>
+        <p class="small text-muted text-center mt-2 mb-0">Only Harvard students can join. You'll sign in on Harvard's official HarvardKey page.</p>
+
+        <div class="or-divider"><span>or</span></div>
+
+        <details class="small" {{ "open" if form or not harvardkey }}>
+            <summary class="text-muted">Sign up with an email and password instead{{ " (HarvardKey isn't set up on this server)" if not harvardkey }}</summary>
+            <form action="/register" method="post" class="mt-3">
+                <div class="mb-3">
+                    <label class="form-label">Full name</label>
+                    <input class="form-control" name="name" maxlength="60" value="{{ form.name if form else '' }}" required>
+                    <div class="form-text">People find you by searching your name.</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Harvard email</label>
+                    <input class="form-control" name="email" type="email" placeholder="you@college.harvard.edu" value="{{ form.email if form else '' }}" required>
+                </div>
+                <div class="row">
+                    <div class="col mb-3">
+                        <label class="form-label">Password</label>
+                        <input autocomplete="new-password" class="form-control" name="password" type="password" minlength="8" required>
+                    </div>
+                    <div class="col mb-3">
+                        <label class="form-label">Confirm</label>
+                        <input autocomplete="new-password" class="form-control" name="confirmation" type="password" minlength="8" required>
+                    </div>
+                </div>
+                <button class="btn btn-crimson w-100" type="submit">Continue</button>
+            </form>
+        </details>
+        <p class="text-center mt-3 mb-0 small">Have an account? <a href="/login">Log in</a></p>
+    </div>
+</div>
+{% endblock %}

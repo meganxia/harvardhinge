@@ -1,0 +1,49 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Profile{% endblock %}
+
+{% block main %}
+<!-- Round photo in the center, then name, intended career, and bio. Your match
+     and like totals live on the Today's Like tab. Settings (with Edit bio) is the
+     gear in the top bar. -->
+<div class="profile-head">
+    {# Your note (if you posted one in the last day) floats above your picture, like
+       Instagram. You write and delete notes on Huzz Hunter, not here. #}
+    {% if status %}<div class="status-bubble status-on-profile">{{ status }}</div>{% endif %}
+    {{ m.photo_viewer(me, 132) }}
+    <div class="profile-name">{{ me.name }}</div>
+    {% if me.job %}{{ m.headline(me) }}{% else %}<a class="profile-headline text-muted d-block" href="/setup/profile">Add your intended career</a>{% endif %}
+    {{ m.bio(me) }}
+</div>
+
+{% if me.about %}
+    {{ m.about_card(me, about_hidden) }}
+{% else %}
+    <a class="card p-3 mb-3 d-flex flex-row align-items-center gap-3 text-reset" href="/setup/profile">
+        <i class="bi bi-pencil-square fs-3 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Write your Dream Huzz</div>
+            <div class="small text-muted">Anything you want people to know</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+{% endif %}
+
+<!-- Invite Harvard friends to unlock extras (see invites.py) -->
+<a class="card p-3 mb-3 d-flex flex-row align-items-center gap-3 text-reset" href="/invite">
+    <i class="bi bi-person-plus fs-3 text-crimson"></i>
+    <div class="flex-grow-1"><div class="fw-semibold">Invite friends, unlock more</div>
+        <div class="small text-muted">{{ invited }} joined · {% if next_perk %}{{ next_perk.more }} more for {{ next_perk.name }}{% else %}everything unlocked{% endif %}</div></div>
+    <i class="bi bi-chevron-right text-muted"></i>
+</a>
+
+{{ m.now_playing_card(me, true) }}
+{{ m.interests_section(me.interests) }}
+{% if not me.interests %}
+    <a class="card p-3 mb-3 d-flex flex-row align-items-center gap-3 text-reset" href="/connections">
+        <i class="bi bi-link-45deg fs-3 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Add your interests</div>
+            <div class="small text-muted">Connect Letterboxd or Strava</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,299 @@
+{# Reusable pieces of HTML. Import with: {% import "macros.html" as m %}
+   `profile` is always the dict returned by public_view() in helpers.py,
+   so hidden fields are already None and simply aren't shown. #}
+
+{# A round headshot, or the person's initials if there's no visible photo. #}
+{% macro avatar(profile, size=56, shape="circle") %}
+    {# shape "card" is a 4:5 rounded rectangle (profile photos and previews); "circle" for lists.
+       Someone listening to Spotify right now gets a glowing crimson aura (on_air() in app.py). #}
+    {% set height = (size * 1.25) | int if shape == "card" else size %}
+    {% set aura = "on-air" if profile.id and on_air(profile.id) else "" %}
+    {% if profile.photo_url %}
+        <img class="avatar avatar-{{ shape }} {{ aura }}" src="{{ profile.photo_url }}" alt="{{ profile.name }}" style="width: {{ size }}px; height: {{ height }}px;"{% if aura %} title="Listening on Spotify now"{% endif %}>
+    {% else %}
+        <div class="avatar avatar-initials avatar-{{ shape }} {{ aura }}" style="width: {{ size }}px; height: {{ height }}px; font-size: {{ (size / 2.6) | int }}px;"{% if aura %} title="Listening on Spotify now"{% endif %}>{{ profile.initials }}</div>
+    {% endif %}
+{% endmacro %}
+
+{# The "?" avatar for an anonymous admirer. #}
+{% macro anonymous_avatar(size=56) %}
+    <div class="avatar avatar-initials" style="width: {{ size }}px; height: {{ size }}px; font-size: {{ (size / 2.4) | int }}px;"><i class="bi bi-incognito"></i></div>
+{% endmacro %}
+
+{# Profile details as chips with icons, leaving out hidden fields. #}
+{% macro chips(profile) %}
+    <div class="chips">
+        {% if profile.class_year %}<span class="chip"><i class="bi bi-mortarboard"></i>Class of {{ profile.class_year }}</span>{% endif %}
+        {% if profile.concentration %}<span class="chip"><i class="bi bi-book"></i>{{ profile.concentration }}</span>{% endif %}
+        {% if profile.hometown %}<span class="chip"><i class="bi bi-geo-alt"></i>{{ profile.hometown }}</span>{% endif %}
+        {% if profile.politics %}<span class="chip"><i class="bi bi-bank"></i>{{ profile.politics }}</span>{% endif %}
+    </div>
+{% endmacro %}
+
+{# The bio under a profile's name, one detail per line, like an Instagram bio.
+   profile comes from profile_details(), so hidden fields are already gone. #}
+{% macro bio(profile, with_stats=true) %}
+    <ul class="bio">
+        {% if profile.class_year and with_stats %}<li><i class="bi bi-mortarboard"></i> Class of {{ profile.class_year }}</li>{% endif %}
+        {% if profile.concentration %}<li><i class="bi bi-book"></i> {{ profile.concentration }}</li>{% endif %}
+        {% if profile.hometown %}<li><i class="bi bi-geo-alt"></i> From {{ profile.hometown }}</li>{% endif %}
+        {% if profile.beliefs %}<li><i class="bi bi-moon-stars"></i> {{ profile.beliefs }}</li>{% endif %}
+        {% if profile.politics %}<li><i class="bi bi-bank"></i> {{ profile.politics }}</li>{% endif %}
+        {% if (profile.mbti or profile.zodiac) and with_stats %}<li><i class="bi bi-person-badge"></i> {{ profile.mbti }}{% if profile.mbti and profile.zodiac %} · {% endif %}{% if profile.zodiac %}<span class="zodiac-symbol">{{ profile.zodiac_symbol }}&#xFE0E;</span> {{ profile.zodiac }}{% endif %}</li>{% endif %}
+    </ul>
+{% endmacro %}
+
+{# A "Suggested for you" card, like Instagram's: photo, name, why, and a
+   Like button that spends your daily like (or View, once it's used). #}
+{% macro suggest_card(s, sent_today, next="/") %}
+    <div class="suggest-card">
+        <form action="/suggested/{{ s.profile.id }}/dismiss" method="post">
+            <button class="dismiss" type="submit" aria-label="Don't suggest {{ s.profile.name }}"><i class="bi bi-x"></i></button>
+        </form>
+        <a href="/profile/{{ s.profile.id }}" class="d-inline-block">{{ avatar(s.profile, 88) }}</a>
+        <div class="suggest-name"><a class="text-reset" href="/profile/{{ s.profile.id }}">{{ s.profile.name }}</a></div>
+        {% if s.score is not none %}<div class="suggest-score">{{ s.score }}% match</div>{% endif %}
+        <div class="suggest-sub">{{ s.reason }}</div>
+        {% if sent_today %}
+            <a class="btn btn-soft btn-sm w-100 ig-button" href="/profile/{{ s.profile.id }}">View</a>
+        {% else %}
+            {{ like_button(s.profile, "Send today's like", next, "btn-sm w-100") }}
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# A round face in the Search grid, with first name and concentration. #}
+{# One person in the Huzz Hunter grid: a round photo like Instagram, with
+   your compatibility in a small colored score bubble. #}
+{% macro face(f) %}
+    <a class="face" href="/profile/{{ f.profile.id }}">
+        <span class="face-photo">
+            {{ avatar(f.profile, 84) }}
+            {% if f.score is not none %}{{ score_bubble(f.score) }}{% endif %}
+        </span>
+        <span class="face-name">{{ f.profile.name }}</span>
+    </a>
+{% endmacro %}
+
+{# Score bubble: green for a great match, yellow for good, red otherwise. #}
+{% macro score_bubble(score, big=false) %}
+    <span class="score-bubble {{ 'score-great' if score >= 75 else 'score-good' if score >= 65 else 'score-fair' if score >= 55 else 'score-low' }} {{ 'score-bubble-big' if big }}"
+          title="{{ score }}% compatible">{{ score }}</span>
+{% endmacro %}
+
+
+{# Interests from linked accounts (interests.load_interests()). #}
+{# Stars out of 5, with a half star: 4.5 -> ★★★★½ #}
+{% macro stars(rating) -%}
+    {%- if rating %}{{ "★" * (rating | int) }}{{ "½" if rating - (rating | int) >= 0.5 }}{% endif -%}
+{%- endmacro %}
+
+{# Shelves imported from linked accounts, each drawn the way its own site
+   shows it: Letterboxd's dark poster row with green stars and an orange ♥,
+   and Strava's activity feed. #}
+{# Each site's mark next to its name on a shelf, drawn simply in its colors:
+   Letterboxd's three dots and Strava's double chevron. #}
+{% macro site_mark(source) -%}
+    {%- if source == "letterboxd" -%}
+        <svg class="site-mark" viewBox="0 0 30 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#ff8000"/><circle cx="15" cy="6" r="5" fill="#00e054" fill-opacity="0.9"/><circle cx="24" cy="6" r="5" fill="#40bcf4" fill-opacity="0.9"/></svg>
+    {%- elif source == "strava" -%}
+        <svg class="site-mark" viewBox="0 0 20 24" aria-hidden="true"><path fill="#fc4c02" d="M8 0 1 14h4.2L8 8.4l2.8 5.6H15z"/><path fill="#fc4c02" fill-opacity="0.6" d="M13.6 14 11.5 18.2 9.4 14H6.6l4.9 10 4.9-10z"/></svg>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro interests_section(groups) %}
+    {% for group in groups %}
+        <div class="site-shelf {{ group.source }}-shelf {{ 'is-hidden' if group.hidden }}">
+            <div class="site-shelf-head">
+                <span class="site-shelf-title">{{ group.noun }}
+                    {% if group.hidden %}<span class="badge text-bg-secondary ms-1"><i class="bi bi-eye-slash"></i> Hidden</span>{% endif %}</span>
+                {% if group.link %}
+                    <a class="site-name" href="{{ group.link }}" target="_blank" rel="noopener noreferrer">{{ site_mark(group.source) }}{{ group.label }} <i class="bi bi-box-arrow-up-right"></i></a>
+                {% else %}
+                    <span class="site-name">{{ site_mark(group.source) }}{{ group.label }}</span>
+                {% endif %}
+            </div>
+            {% if group.source == "letterboxd" %}
+                <div class="shelf">
+                    {% for item in group["items"] %}
+                        <div class="lb-film" title="{{ item.name }}{{ ' (' ~ item.detail ~ ')' if item.detail }}">
+                            {% if item.image %}<img class="lb-poster" src="{{ item.image }}" alt="{{ item.name }}" loading="lazy" referrerpolicy="no-referrer">
+                            {% else %}<div class="lb-poster lb-poster-blank"><span>{{ item.name }}</span></div>{% endif %}
+                            <div class="lb-meta"><span class="lb-stars">{{ stars(item.rating) }}</span>{% if item.liked %}<i class="bi bi-heart-fill lb-heart"></i>{% endif %}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% elif group.source == "strava" %}
+                {% set icons = {"Run": "bi-person-arms-up", "Ride": "bi-bicycle", "Swim": "bi-water", "Row": "bi-water", "Hike": "bi-tree", "Walk": "bi-person-walking"} %}
+                {% for item in group["items"] %}
+                    <div class="strava-activity">
+                        <span class="strava-icon"><i class="bi {{ icons.get(item.kind, 'bi-lightning-charge') }}"></i></span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="strava-name text-truncate">{{ item.name }}</div>
+                            {% if item.detail %}
+                                {% set stats = item.detail.split(" · ") %}
+                                {% set labels = ["Distance", "Time", "Pace"] if stats | length == 3 else (["Distance", "Time"] if stats | length == 2 else ["Time"]) %}
+                                <div class="strava-stats">
+                                    {% for value in stats %}<div><small>{{ labels[loop.index0] }}</small>{{ value }}</div>{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endmacro %}
+
+{# The search bar at the top of the Search tab. #}
+{% macro search_bar(query="", autofocus=false) %}
+    <form action="/search" method="get" class="search-wrap mb-3">
+        <i class="bi bi-search"></i>
+        <input id="search-input" class="form-control pill-input" name="q" value="{{ query }}" placeholder="Search by name"
+               autocomplete="off" aria-label="Search by name" required {{ "autofocus" if autofocus }}>
+    </form>
+{% endmacro %}
+
+{# The "Compatibility calculation": big numbers, a total and one per part
+   (profiles and Weekly Match). score can also be {"locked": True, "more": n}. #}
+{% macro score_numbers(score) %}
+    {% if score and score.locked %}
+        {# Without the Compatibility calculation perk (invites.py): a lock instead of the numbers. #}
+        <div class="score-heading">Compatibility calculation</div>
+        <a class="score-locked" href="/invite">
+            <span class="score-total">??<span>%</span></span>
+            <span class="d-block small"><i class="bi bi-lock-fill"></i> Invite {{ score.more }} more Harvard {{ "friend" if score.more == 1 else "friends" }} to see your compatibility</span>
+        </a>
+    {% elif score %}
+        <div class="score-heading">Compatibility calculation</div>
+        <div class="score-total">{{ score.total }}<span>%</span></div>
+        <div class="score-parts">
+            {% for key, label in [("weekly", "This week's quiz"), ("personality", "Personality"), ("preferences", "Preferences"), ("interests", "Interests")] if key in score.parts %}
+                <div class="score-part"><div class="score-part-number">{{ score.parts[key] }}%</div><div class="score-part-label">{{ label }}</div></div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{# An Instagram "Follow"-style rectangular Like button. It opens the like
+   pop-up (like_modal below), where you can add a message before sending. #}
+{% macro like_button(profile, label="Like", next="", classes="w-100") %}
+    <button class="btn btn-crimson ig-button {{ classes }}" type="button" data-bs-toggle="modal" data-bs-target="#like-modal"
+            data-like-id="{{ profile.id }}" data-like-name="{{ profile.name }}" data-like-next="{{ next }}">{{ label }}</button>
+{% endmacro %}
+
+{# The pop-up every Like button opens: an optional message, then Send.
+   Include it once per page. #}
+{% macro like_modal(max_length) %}
+    <div class="modal fade" id="like-modal" tabindex="-1" aria-labelledby="like-modal-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form class="modal-content like-modal" action="/admire" method="post">
+                <input type="hidden" name="recipient_id">
+                <input type="hidden" name="next">
+                <div class="modal-body text-center p-4">
+                    <div class="like-modal-heart"><i class="bi bi-envelope-heart-fill"></i></div>
+                    <h5 class="fw-bold mb-1" id="like-modal-title">Send <span data-name></span> today's like?</h5>
+                    <p class="small text-muted mb-3">This is your one like for today. They won't know it's you unless you match or reveal yourself.</p>
+                    <textarea class="form-control mb-3" name="message" rows="3" maxlength="{{ max_length }}" placeholder="Write them a note (optional)"></textarea>
+                    <button class="btn btn-crimson ig-button w-100 mb-2" type="submit">Send <span data-name></span> today's like</button>
+                    <button class="btn btn-link btn-sm text-muted" type="button" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        // Fill in the pop-up with whoever's Like button was tapped.
+        document.getElementById("like-modal").addEventListener("show.bs.modal", function (event) {
+            const button = event.relatedTarget;
+            this.querySelector("[name=recipient_id]").value = button.dataset.likeId;
+            this.querySelector("[name=next]").value = button.dataset.likeNext;
+            this.querySelectorAll("[data-name]").forEach(span => { span.textContent = button.dataset.likeName.split(" ")[0]; });
+            this.querySelector("[name=message]").value = "";
+        });
+        document.getElementById("like-modal").addEventListener("shown.bs.modal", function () {
+            this.querySelector("[name=message]").focus();
+        });
+    </script>
+{% endmacro %}
+
+{# The line under a name: their intended career. #}
+{% macro headline(profile) %}
+    {% if profile.job %}<div class="profile-headline">{{ profile.job }}</div>{% endif %}
+{% endmacro %}
+
+
+{# "Dream Huzz" (who you're hoping to meet): one free-written text box (users.about). hidden marks it for the owner. #}
+{% macro about_card(profile, hidden=false) %}
+    {% if profile.about %}
+        <div class="prompt-card {{ 'is-hidden' if hidden }}">
+            <div class="prompt-question">Dream Huzz{% if hidden %} <span class="badge text-bg-secondary ms-1"><i class="bi bi-eye-slash"></i> Hidden</span>{% endif %}</div>
+            <div class="about-text">{{ profile.about }}</div>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+
+{# The profile photo, tappable: opens a pop-up with the photo full size. #}
+{% macro photo_viewer(profile, size=160, shape="circle") %}
+    {% if profile.has_photo %}
+        <button class="photo-button" type="button" data-bs-toggle="modal" data-bs-target="#photo-modal" aria-label="See {{ profile.name }}'s photo">
+            {{ avatar(profile, size, shape) }}
+        </button>
+        <div class="modal fade" id="photo-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered photo-dialog">
+                <div class="modal-content photo-modal">
+                    <button class="btn-close btn-close-white photo-close" type="button" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <img src="{{ profile.photo_url }}" alt="{{ profile.name }}">
+                </div>
+            </div>
+        </div>
+    {% else %}
+        {{ avatar(profile, size, shape) }}
+    {% endif %}
+{% endmacro %}
+
+
+{# "What I'm listening to" from Spotify, with Listen along (like Discord).
+   is_self: your own profile, which lists who's listening along with you. #}
+{% macro now_playing_card(profile, is_self=false, listening_with=none) %}
+    {% if profile.listening %}
+        {% set track = profile.listening %}
+        <div class="music-card {{ 'is-hidden' if is_self and profile.listening_hidden }}">
+            <div class="prompt-question"><i class="bi bi-spotify text-spotify"></i> What I'm listening to
+                {% if is_self and profile.listening_hidden %}<span class="badge text-bg-secondary ms-1"><i class="bi bi-eye-slash"></i> Hidden</span>{% endif %}</div>
+            <div class="d-flex align-items-center gap-3">
+                <img class="music-art" src="{{ track.image }}" alt="" referrerpolicy="no-referrer">
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="fw-bold text-truncate">{{ track.title }}</div>
+                    <div class="small text-muted text-truncate">{{ track.artist }}</div>
+                    <div class="music-progress" data-progress="{{ track.progress_ms }}" data-duration="{{ track.duration_ms }}" data-playing="{{ 1 if track.playing else 0 }}">
+                        <div style="width: {{ (100 * track.progress_ms / track.duration_ms) | round(1) }}%"></div>
+                    </div>
+                </div>
+                {% if track.playing %}<span class="equalizer" aria-label="Playing"><i></i><i></i><i></i></span>{% endif %}
+            </div>
+            {% if is_self %}
+                {% if profile.listeners %}
+                    <div class="small text-muted mt-2"><i class="bi bi-headphones"></i> {{ profile.listeners | join(", ") }} {{ "is" if profile.listeners | length == 1 else "are" }} listening along</div>
+                {% endif %}
+            {% elif listening_with and listening_with.id == profile.id %}
+                <form action="/listen/leave" method="post" class="mt-2" target="_top">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="btn btn-soft ig-button w-100" type="submit"><i class="bi bi-headphones"></i> Listening along · Leave</button>
+                </form>
+            {% else %}
+                <form action="/listen/{{ profile.id }}" method="post" class="mt-2" target="_top">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="btn btn-spotify ig-button w-100" type="submit"><i class="bi bi-headphones"></i> Listen along</button>
+                </form>
+            {% endif %}
+        </div>
+    {% elif is_self and not profile.spotify %}
+        <a class="card p-3 mb-3 d-flex flex-row align-items-center gap-3 text-reset" href="/connections">
+            <i class="bi bi-spotify fs-3 text-spotify"></i>
+            <div class="flex-grow-1"><div class="fw-semibold">Connect Spotify</div>
+                <div class="small text-muted">Show what you're listening to, and let people listen along</div></div>
+            <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+    {% endif %}
+{% endmacro %}

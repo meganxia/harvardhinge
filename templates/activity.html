@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{% set back_url = "/" %}
+
+{% block title %}Updates{% endblock %}
+
+{% block main %}
+<h2 class="section-title mb-3">Updates</h2>
+
+{% if items %}
+    <div class="card px-3">
+        {% for item in items %}
+            <a class="list-row" href="{{ item.link }}">
+                <span class="notification-icon {{ item.kind }}">
+                    <i class="bi {{ {'like': 'bi-heart-fill', 'match': 'bi-hearts', 'huzz': 'hh-cards-fill', 'connect': 'bi-chat-heart-fill'}[item.kind] }}"></i>
+                </span>
+                <div class="flex-grow-1 {{ 'fw-semibold' if item.new }}">{{ item.text }}</div>
+                <span class="small text-muted text-nowrap">{{ item.when }}</span>
+                <i class="bi bi-play-circle text-muted" title="Play again"></i>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="text-center text-muted py-5"><i class="bi bi-heart fs-1 d-block mb-2"></i>Nothing yet. Likes and matches show up here.</div>
+{% endif %}
+
+<div class="text-center mt-3">
+    <button class="btn btn-soft btn-sm" type="button" data-enable-notifications><i class="bi bi-bell"></i> Turn on notifications</button>
+</div>
+{% endblock %}

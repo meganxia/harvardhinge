@@ -1,0 +1,46 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Your Weekly Match{% endblock %}
+
+{% block main %}
+<!-- The reveal: a drumroll ("Your Weekly Match is..."), then their photo
+     flips in with your compatibility in big numbers and a Message button. Pure CSS animation. -->
+<div class="match-screen huzz-screen" {% if partner %}data-sound="weekly" data-sound-delay="1300"{% endif %}>
+    {% for left, delay, duration, size in [(8, 0, 7, 1.2), (28, 2, 9, 1), (48, 1, 8, 1.5), (68, 3, 10, 1.1), (88, 0.5, 8, 1.3)] %}
+        <i class="bi hh-cards-fill floating-heart" style="left: {{ left }}%; font-size: {{ size }}rem; animation-duration: {{ duration }}s; animation-delay: {{ delay }}s;"></i>
+    {% endfor %}
+
+    {% if partner %}
+        <div class="huzz-drumroll">Your Weekly Match is…</div>
+        {# The special part: rays of light spin up behind the card and a burst of
+           gold and white stars flies out as it flips in. Pure CSS. #}
+        <div class="huzz-burst" aria-hidden="true">
+            <div class="huzz-rays"></div>
+            {% for i in range(28) %}<i style="--a: {{ i * 360 / 28 + (i % 3) * 5 }}deg; --d: {{ 120 + (i * 37) % 110 }}px; --s: {{ 6 + (i * 5) % 9 }}px;"></i>{% endfor %}
+        </div>
+        <div class="huzz-card">
+            <span class="avatar-ring">{{ m.avatar(partner, 150, "card") }}</span>
+            <div class="match-title mt-3">{{ partner.name }}</div>
+            <div class="huzz-words">{{ m.score_numbers(score) }}</div>
+        </div>
+        <div class="match-actions huzz-actions">
+            {% if chat_id %}
+                <a class="btn btn-white btn-lg w-100 mb-2" href="/chat/{{ chat_id }}"><i class="bi bi-chat-heart-fill"></i> Open chat</a>
+            {% else %}
+                <form action="/huzz/connect" method="post">
+                    <button class="btn btn-white btn-lg w-100 mb-2" type="submit"><i class="bi bi-chat-heart-fill"></i> Message</button>
+                </form>
+            {% endif %}
+            <a class="btn btn-link text-white" href="/profile/{{ partner.id }}">See their profile</a>
+            <div class="small opacity-75 mt-1">Message them to keep your match. Otherwise you'll get a new one next week.</div>
+            <a class="btn btn-link text-white small mt-2" href="/activity"><i class="bi bi-chevron-left"></i> Back to updates</a>
+        </div>
+    {% else %}
+        <div class="match-title">No Weekly Match this week</div>
+        <p class="recap-sub mt-2 mb-4">There was an odd number of people, and you were the one left over. You'll be first in line next week.</p>
+        <div class="match-actions"><a class="btn btn-white btn-lg w-100" href="/">Keep browsing</a>
+            <a class="btn btn-link text-white small mt-2" href="/activity"><i class="bi bi-chevron-left"></i> Back to updates</a></div>
+    {% endif %}
+</div>
+{% endblock %}

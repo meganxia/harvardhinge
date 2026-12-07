@@ -1,0 +1,13 @@
+# Deploys Harvard Hinge to Render (render.com) as a demo, with the fake
+# students: each deploy reseeds the database. See "Showing it off" in README.md.
+services:
+  - type: web
+    name: harvard-hinge
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python seed.py
+    # One process (the app keeps sessions and uploads on its own disk), several threads.
+    startCommand: gunicorn app:app --workers 1 --threads 8 --timeout 60 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7

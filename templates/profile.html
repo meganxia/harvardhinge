@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+{% set back_url = "/search" %}
+{% set back_history = true %}
+
+{% block title %}{{ person.name }}{% endblock %}
+
+{% block main %}
+<!-- Round photo in the center, then name, intended career, and bio -->
+<div class="profile-head">
+    {% if status %}<div class="status-bubble status-on-profile">{{ status }}</div>{% endif %}
+    {{ m.photo_viewer(person, 132) }}
+    <div class="profile-name">{{ person.name }}</div>
+    {{ m.headline(person) }}
+    {{ m.bio(person) }}
+</div>
+
+<!-- Who they hope to meet (users.about), then the compatibility calculation and Instagram-style buttons -->
+{{ m.about_card(person) }}
+
+<div class="card p-4 mb-3 text-center" id="like">
+    {{ m.score_numbers(score) }}
+    {% if score %}<div class="mb-3"></div>{% endif %}
+    {% if blocked %}
+        <p class="text-muted mb-0 small">This conversation has been closed.</p>
+    {% else %}
+        <div class="d-flex gap-2">
+            {% if matched %}
+                <button class="btn btn-soft ig-button flex-fill" type="button" disabled><i class="bi bi-heart-fill text-crimson"></i> Matched</button>
+            {% elif sent_today %}
+                <button class="btn btn-soft ig-button flex-fill" type="button" disabled>{{ "Today's Like sent ✓" if sent_today.recipient_id == person.id else "Send " ~ person.name.split()[0] ~ " a like tomorrow" }}</button>
+            {% else %}
+                {{ m.like_button(person, ("Send " ~ person.name.split()[0] ~ " another like") if liked_before else ("Send " ~ person.name.split()[0] ~ " today's like"), "", "flex-fill") }}
+            {% endif %}
+            {# Anyone can message anyone. A message always shows your name, unlike a secret like. #}
+            <form class="flex-fill d-flex" action="/message/{{ person.id }}" method="post">
+                <button class="btn btn-soft ig-button flex-fill" type="submit">Message</button>
+            </form>
+        </div>
+        {% if sent_today and not matched and sent_today.recipient_id != person.id %}
+            <div class="small text-muted mt-2">You've sent today's like. You get a new one at midnight.</div>
+        {% endif %}
+    {% endif %}
+</div>
+
+{{ m.now_playing_card(person, false, listening_with) }}
+{{ m.interests_section(person.interests) }}
+
+<form action="/suggested/{{ person.id }}/dismiss" method="post" class="text-center">
+    <button class="btn btn-link btn-sm text-muted" type="submit">Not interested</button>
+</form>
+{{ m.like_modal(max_note_length) }}
+{% endblock %}

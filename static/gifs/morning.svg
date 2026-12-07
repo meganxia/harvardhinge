@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Good morning">
+<!-- "Good morning" sticker starring Yardley the yeti, drawn by make_gifs.py (AI citation: drawn with Claude). -->
+<g transform="translate(132 30)"><g><animateTransform attributeName="transform" type="rotate" values="0;360" dur="8s" repeatCount="indefinite"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(0)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(45)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(90)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(135)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(180)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(225)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(270)"/><rect x="-1.6" y="-17" width="3.2" height="6" rx="1.6" fill="#f2b632" transform="rotate(315)"/></g><circle r="9" fill="#ffd66b" stroke="#2b3550" stroke-width="2.4"/></g><path d="M28 31 Q28 36 33 36 Q28 36 28 41 Q28 36 23 36 Q28 36 28 31 Z" fill="#2b3550"><animate attributeName="opacity" values="1;0.2;1" dur="1.6s" begin="0s" repeatCount="indefinite"/></path><path d="M24 92 Q24 96 28 96 Q24 96 24 100 Q24 96 20 96 Q24 96 24 92 Z" fill="#2b3550"><animate attributeName="opacity" values="1;0.2;1" dur="1.6s" begin="0.6s" repeatCount="indefinite"/></path>
+<g transform="translate(0 -5)"><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="1.2s" repeatCount="indefinite"/>
+<g>
+  
+  <!-- feet -->
+  <ellipse cx="66" cy="128" rx="11" ry="6.5" fill="#bfe0f7" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="94" cy="128" rx="11" ry="6.5" fill="#bfe0f7" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- crescent horns with ridges, curling in at the tips -->
+  <path d="M50 72 C34 62 36 42 54 38 C46 48 50 58 62 62 Z" fill="#f6dc8a" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M42 52 L49 54 M45 44 L51 48" stroke="#2b3550" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M110 72 C126 62 124 42 106 38 C114 48 110 58 98 62 Z" fill="#f6dc8a" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M118 52 L111 54 M115 44 L109 48" stroke="#2b3550" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- body -->
+  <path d="M42 118 L42 90 C42 52 118 52 118 90 L118 118 Q114 128 106 124 Q100 130 93 125 Q86 131 80 126 Q74 131 67 125 Q60 130 54 124 Q46 128 42 118 Z" fill="#ffffff" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- fur tufts -->
+  <path d="M70 114 l3 4 l3 -4 M84 114 l3 4 l3 -4 M50 100 l3 3 M110 100 l-3 3" stroke="#2b3550" stroke-width="1.8"
+        fill="none" stroke-linecap="round" opacity="0.5"/>
+  <!-- big round face -->
+  <path d="M55 92 C55 76 105 76 105 92 C105 104 95 109 80 109 C65 109 55 104 55 92 Z" fill="#bfe0f7" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="70.5" cy="93" rx="3" ry="3.8" fill="#2b3550"><animate attributeName="ry" values="3.8;3.8;0.4;3.8" keyTimes="0;0.9;0.95;1" dur="3s" repeatCount="indefinite"/></ellipse><ellipse cx="89.5" cy="93" rx="3" ry="3.8" fill="#2b3550"><animate attributeName="ry" values="3.8;3.8;0.4;3.8" keyTimes="0;0.9;0.95;1" dur="3s" repeatCount="indefinite"/></ellipse><circle cx="71.7" cy="91.6" r="1.1" fill="#fff"/><circle cx="90.7" cy="91.6" r="1.1" fill="#fff"/>
+  <ellipse cx="62" cy="99.5" rx="4" ry="2.5" fill="#f5a3b5"/>
+  <ellipse cx="98" cy="99.5" rx="4" ry="2.5" fill="#f5a3b5"/>
+  <path d="M77 99.5 Q80 104.5 83 99.5 Z" fill="#2b3550"/>
+  <!-- fringe: a fluffy, side-swept bang with a scalloped edge -->
+  <path d="M50 86 C46 64 64 54 84 56 C102 58 114 70 110 86 C107 81 103 80 100 84 C98 78 93 76 89 80
+           C86 74 79 73 75 79 C71 75 65 76 62 82 C58 79 53 81 50 86 Z" fill="#ffffff" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(46 98) rotate(160)"><animateTransform attributeName="transform" type="rotate" additive="sum" values="0;14;0" dur="1.5s" repeatCount="indefinite"/>
+  <rect x="-7.5" y="-4" width="15" height="25" rx="7.5" fill="#ffffff" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-6 13 h12 v1.5 a6 6 0 0 1 -12 0 Z" fill="#bfe0f7"/>
+</g>
+  <g transform="translate(114 98) rotate(-160)"><animateTransform attributeName="transform" type="rotate" additive="sum" values="0;-14;0" dur="1.5s" repeatCount="indefinite"/>
+  <rect x="-7.5" y="-4" width="15" height="25" rx="7.5" fill="#ffffff" stroke="#2b3550" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-6 13 h12 v1.5 a6 6 0 0 1 -12 0 Z" fill="#bfe0f7"/>
+</g>
+  
+</g></g></g>
+<text x="80" y="153" font-family="-apple-system, system-ui, sans-serif" font-size="18" font-weight="800" fill="#a51c30" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle">good morning!</text>
+</svg>

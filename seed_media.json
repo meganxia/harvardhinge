@@ -1,0 +1,79 @@
+{
+ "films": {
+  "Past Lives": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/d/da/Past_Lives_film_poster.png",
+   "year": 2023,
+   "page": "Past Lives (film)"
+  },
+  "La La Land": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png",
+   "year": 2016,
+   "page": "La La Land"
+  },
+  "Dune: Part Two": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg",
+   "year": 2024,
+   "page": "Dune: Part Two"
+  },
+  "Lady Bird": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/6/61/Lady_Bird_poster.jpeg",
+   "year": 2017,
+   "page": "Lady Bird (film)"
+  },
+  "The Social Network": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/8/8c/The_Social_Network_film_poster.png",
+   "year": 2010,
+   "page": "The Social Network"
+  },
+  "Parasite": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
+   "year": 2019,
+   "page": "Parasite (2019 film)"
+  },
+  "Before Sunrise": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/d/da/Before_Sunrise_poster.jpg",
+   "year": 1995,
+   "page": "Before Sunrise"
+  },
+  "Aftersun": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/1/11/Aftersun.jpg",
+   "year": 2022,
+   "page": "Aftersun"
+  },
+  "Everything Everywhere All at Once": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg",
+   "year": 2022,
+   "page": "Everything Everywhere All at Once"
+  },
+  "Good Will Hunting": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/5/52/Good_Will_Hunting.png",
+   "year": 1997,
+   "page": "Good Will Hunting"
+  },
+  "Barbie": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/0/0b/Barbie_2023_poster.jpg",
+   "year": 2023,
+   "page": "Barbie (film)"
+  },
+  "Oppenheimer": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg",
+   "year": 2023,
+   "page": "Oppenheimer (film)"
+  },
+  "Call Me by Your Name": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/c/c9/CallMeByYourName2017.png",
+   "year": 2017,
+   "page": "Call Me by Your Name (film)"
+  },
+  "The Grand Budapest Hotel": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png",
+   "year": 2014,
+   "page": "The Grand Budapest Hotel"
+  },
+  "Little Women": {
+   "image": "https://upload.wikimedia.org/wikipedia/en/9/9d/Little_Women_%282019_film%29.jpeg",
+   "year": 2019,
+   "page": "Little Women (2019 film)"
+  }
+ }
+}

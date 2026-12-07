@@ -1,0 +1,234 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Chat{% endblock %}
+
+{% block main %}
+<!-- Who you're talking to -->
+<div class="d-flex gap-3 align-items-center mb-3">
+    <a href="/roster" class="text-reset fs-4" aria-label="Back to Roster"><i class="bi bi-chevron-left"></i></a>
+    {% if other_profile %}
+        <a href="/profile/{{ other_profile.id }}">{{ m.avatar(other_profile, 44) }}</a>
+        <a class="fw-bold text-reset flex-grow-1" href="/profile/{{ other_profile.id }}">
+            {{ other_label }}{% if matched %} <i class="bi bi-heart-fill text-crimson small"></i>{% endif %}
+        </a>
+    {% else %}
+        {{ m.anonymous_avatar(44) }}
+        <div class="flex-grow-1">
+            <div class="fw-bold">{{ other_label }}</div>
+            <div class="small text-muted">You'll find out who if they reveal themselves</div>
+        </div>
+    {% endif %}
+    {% if not blocked %}
+        <button id="call-button" class="btn btn-soft rounded-circle call-button" type="button" aria-label="Voice call"><i class="bi bi-telephone-fill"></i></button>
+    {% endif %}
+</div>
+
+{% if not blocked %}
+    <!-- Voice call panel, run by static/call.js -->
+    <div id="call-panel" class="call-panel" data-chat="{{ chat_id }}" data-name="{{ other_label }}" hidden>
+        <div class="call-avatar">{% if other_profile %}{{ m.avatar(other_profile, 72) }}{% else %}{{ m.anonymous_avatar(72) }}{% endif %}</div>
+        <div class="fw-bold fs-5">{{ other_label }}</div>
+        <div class="opacity-75 mb-3" data-status>Calling...</div>
+        <div class="d-flex gap-3 justify-content-center">
+            <button class="call-action accept" data-accept type="button" aria-label="Accept"><i class="bi bi-telephone-fill"></i></button>
+            <button class="call-action decline" data-decline type="button" aria-label="Decline"><i class="bi bi-telephone-x-fill"></i></button>
+            <button class="call-action decline" data-hangup type="button" aria-label="Hang up"><i class="bi bi-telephone-x-fill"></i></button>
+        </div>
+        <audio id="remote-audio" autoplay></audio>
+    </div>
+{% endif %}
+
+{% if can_reveal %}
+    <div class="card p-3 mb-3 d-flex flex-row justify-content-between align-items-center gap-2">
+        <span class="small text-muted"><i class="bi bi-incognito"></i> You're anonymous to {{ other_label.split()[0] }}.</span>
+        <form action="/chat/{{ chat_id }}/reveal" method="post" onsubmit="return confirm('Reveal your name and profile to them? This cannot be undone.');">
+            <button class="btn btn-crimson btn-sm" type="submit">Reveal myself</button>
+        </form>
+    </div>
+{% endif %}
+
+<div class="chat mb-3">
+    <!-- The likes that started it -->
+    {% for like in likes %}
+        <div class="like-bubble">
+            <i class="bi {{ 'hh-cards-fill' if like.huzz else 'bi-heart-fill' }} text-crimson"></i>
+            {% if like.huzz %}{{ "You" if like.mine else other_label.split()[0] }} connected through Weekly Match
+            {% elif like.mine %}You liked {{ other_label.split()[0] }}{% elif other_profile %}{{ other_label.split()[0] }} liked you{% else %}Liked you{% endif %}
+            &middot; {{ like.sent_on | friendly_date }}
+            {% if like.message %}<span class="note-text">"{{ like.message }}"</span>{% endif %}
+        </div>
+    {% endfor %}
+
+    <!-- Messages: text, GIFs, and date plans -->
+    {% for msg in messages %}
+        {% if msg.kind == "gif" %}
+            <div class="gif-message {{ 'mine' if msg.mine }}">
+                {# A sticker we've since retired shows as the wave. #}
+                {% set gif = msg.body if msg.body in gifs else "wave" %}
+                <img src="/static/gifs/{{ gif }}.svg" alt="{{ gifs[gif] }} GIF">
+            </div>
+        {% elif msg.kind == "date" %}
+            <div class="date-card {{ 'mine' if msg.mine }}">
+                <div class="small text-muted mb-1"><i class="bi bi-calendar-heart text-crimson"></i> {{ "You proposed a date" if msg.mine else "Date plan" }}</div>
+                <div class="date-when">{{ msg.when }}</div>
+                <div class="mb-2"><i class="bi bi-geo-alt"></i> {{ msg.body }}</div>
+                {% if msg.status == "accepted" %}
+                    <div class="small text-success fw-semibold mb-2"><i class="bi bi-check-circle-fill"></i> It's a date!</div>
+                    <a class="btn btn-soft btn-sm" href="/date/{{ msg.id }}.ics"><i class="bi bi-calendar-plus"></i> Add to calendar</a>
+                {% elif msg.status == "declined" %}
+                    <div class="small text-muted"><i class="bi bi-x-circle"></i> Declined. Suggest another time?</div>
+                {% elif msg.mine %}
+                    <div class="small text-muted">Waiting for a reply...</div>
+                {% elif not blocked %}
+                    <form action="/chat/{{ chat_id }}/date/{{ msg.id }}" method="post" class="d-flex gap-2">
+                        <button class="btn btn-crimson btn-sm flex-fill" name="action" value="accepted">Accept</button>
+                        <button class="btn btn-soft btn-sm flex-fill" name="action" value="declined">Decline</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% elif msg.kind == "voice" %}
+            <div class="voice-message {{ 'mine' if msg.mine }}">
+                <i class="bi bi-mic-fill"></i>
+                <audio controls preload="metadata" src="/voice/{{ msg.id }}"></audio>
+            </div>
+        {% elif msg.kind == "call" %}
+            <div class="call-record"><i class="bi bi-telephone{{ '-x' if 'Missed' in msg.body or 'Declined' in msg.body }}"></i> {{ msg.body }}</div>
+        {% else %}
+            <div class="bubble {{ 'mine' if msg.mine }}">{{ msg.body }}</div>
+        {% endif %}
+    {% endfor %}
+</div>
+
+{% if blocked %}
+    <div class="alert alert-secondary text-center small">This conversation has been closed.</div>
+{% else %}
+    {% if suggested_gif %}
+        <!-- New chat: Yardley's wave waits on your side, ready to send as a first message -->
+        <form action="/chat/{{ chat_id }}" method="post" class="gif-suggestion mb-3">
+            <input type="hidden" name="kind" value="gif">
+            <input type="hidden" name="gif" value="{{ suggested_gif }}">
+            <button class="gif-suggestion-send" type="submit" aria-label="Send the wave GIF">
+                <img src="/static/gifs/{{ suggested_gif }}.svg" alt="{{ gifs[suggested_gif] }} GIF">
+            </button>
+            <button class="btn btn-crimson btn-sm px-4" type="submit">Send</button>
+        </form>
+    {% endif %}
+
+    {# Block is always the last thing in the chat, at the bottom of the screen
+       (just above the message bar) however short or long the conversation is. #}
+    <form action="/chat/{{ chat_id }}/block" method="post" class="chat-block text-center mt-3"
+          onsubmit="return confirm('Close this conversation? Neither of you will be able to message the other again.');">
+        <button class="btn btn-link btn-sm text-muted" type="submit">Block</button>
+    </form>
+
+    <!-- The message bar and its tools stay docked at the bottom of the screen,
+         however short the conversation is. -->
+    <div class="chat-dock">
+    <!-- GIF picker and date planner (hidden until their button is tapped) -->
+    <div class="collapse" id="gif-picker">
+        <form action="/chat/{{ chat_id }}" method="post" class="card p-3 mb-2">
+            <input type="hidden" name="kind" value="gif">
+            <div class="gif-picker">
+                {% for name, label in gifs.items() %}
+                    <button type="submit" name="gif" value="{{ name }}" title="{{ label }}"><img src="/static/gifs/{{ name }}.svg" alt="{{ label }}"></button>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+    <div class="collapse {{ 'show' if plan }}" id="date-planner">
+        {% if date_lock %}
+            <!-- Planning a date is unlocked by inviting friends (invites.py). -->
+            <div class="card p-3 mb-2 text-center">
+                <div class="fw-semibold mb-1"><i class="bi bi-lock-fill text-crimson"></i> Plan a date</div>
+                <div class="small text-muted mb-2">Send date invites with ideas picked for you two. Invite {{ date_lock.more }} more Harvard {{ "friend" if date_lock.more == 1 else "friends" }} to unlock it.</div>
+                <a class="btn btn-crimson btn-sm" href="/invite"><i class="bi bi-person-plus"></i> Invite friends</a>
+            </div>
+        {% else %}
+        <form action="/chat/{{ chat_id }}" method="post" class="card p-3 mb-2">
+            <input type="hidden" name="kind" value="date">
+            <div class="fw-semibold mb-2"><i class="bi bi-calendar-heart text-crimson"></i> Plan a date</div>
+            {% if availability.slots %}
+                <div class="small text-muted mb-1">
+                    {% if availability.mine and availability.theirs %}<i class="bi bi-people-fill"></i> When you're both free
+                    {% elif availability.mine %}<i class="bi bi-person"></i> When you're free <span class="opacity-75">({{ other_label.split()[0] }}'s calendar isn't shared)</span>
+                    {% else %}<i class="bi bi-person"></i> When {{ other_label.split()[0] }} is free{% endif %}
+                </div>
+                <div class="slot-list mb-3">
+                    {% for slot in availability.slots %}
+                        <button type="button" class="slot" data-date="{{ slot.date }}" data-time="{{ slot.time }}">{{ slot.label }}</button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if not availability.mine %}
+                <a class="small d-block mb-2" href="/settings"><i class="bi bi-google"></i> Connect Google Calendar to see when you're both free</a>
+            {% endif %}
+            <div class="row g-2 mb-2">
+                <div class="col"><input class="form-control" type="date" name="date" id="date-input" min="{{ min_date }}" required></div>
+                <div class="col"><input class="form-control" type="time" name="time" id="time-input" value="19:00" required></div>
+            </div>
+            {% if ideas %}
+                <!-- Date ideas from what you two have in common (dates.py). Tapping one fills in the place. -->
+                <div class="small text-muted mb-1"><i class="bi bi-stars"></i> Date ideas for you two</div>
+                <div class="date-ideas mb-2">
+                    {% for idea in ideas %}
+                        <button class="date-idea" type="button" data-place="{{ idea.place }}"
+                                onclick="this.form.place.value = this.dataset.place">
+                            <i class="bi {{ idea.icon }}"></i>
+                            <span><span class="fw-semibold d-block">{{ idea.title }}</span><span class="small text-muted">{{ idea.why }}</span></span>
+                        </button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <input class="form-control mb-2" name="place" maxlength="100" placeholder="Where? e.g. Tatte in Harvard Square" list="date-spots" autocomplete="off" value="{{ plan }}" required>
+            {% if date_spots and not ideas %}
+                <!-- A few classic Harvard Square date ideas (DATE_SPOTS in app.py) -->
+                <div class="chips mb-2">
+                    {% for spot in date_spots[:4] %}
+                        <button class="chip chip-button" type="button" onclick="this.form.place.value = this.textContent.trim()"><i class="bi bi-geo-alt"></i> {{ spot }}</button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <datalist id="date-spots">{% for spot in date_spots %}<option value="{{ spot }}">{% endfor %}</datalist>
+            <button class="btn btn-crimson w-100" type="submit">Send date plan</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <!-- Shown while recording a voice message (static/voice.js) -->
+    <div id="voice-recording" class="voice-recording mb-2" hidden>
+        <span class="rec-dot"></span> Recording <span data-time>0:00</span>
+        <button type="button" class="btn btn-link btn-sm text-muted ms-auto" data-cancel>Cancel</button>
+        <button type="button" class="btn btn-crimson btn-sm" data-send><i class="bi bi-send-fill"></i> Send</button>
+    </div>
+
+    <div id="composer" class="d-flex gap-2 align-items-center composer-tools">
+        <button class="btn btn-soft rounded-circle" type="button" data-bs-toggle="collapse" data-bs-target="#gif-picker" aria-label="Send a GIF"><span class="small fw-bold">GIF</span></button>
+        <button class="btn btn-soft rounded-circle" type="button" data-bs-toggle="collapse" data-bs-target="#date-planner" aria-label="Plan a date"><i class="bi bi-calendar-heart"></i></button>
+        <form action="/chat/{{ chat_id }}" method="post" class="d-flex gap-2 flex-grow-1">
+            <input type="hidden" name="kind" value="text">
+            <input class="form-control pill-input ps-3" name="body" maxlength="{{ max_length }}" placeholder="Message..." autocomplete="off" required>
+            <button class="btn btn-crimson rounded-circle" type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
+        </form>
+        <button id="voice-button" class="btn btn-soft rounded-circle" type="button" data-chat="{{ chat_id }}" aria-label="Record a voice message"><i class="bi bi-mic-fill"></i></button>
+    </div>
+    </div>
+
+{% endif %}
+<script>
+    // Open on the newest messages, just above the message bar.
+    window.scrollTo(0, document.body.scrollHeight);
+
+    // Tapping a suggested time fills in the date planner.
+    document.querySelectorAll(".slot").forEach(function (button) {
+        button.addEventListener("click", function () {
+            document.getElementById("date-input").value = button.dataset.date;
+            document.getElementById("time-input").value = button.dataset.time;
+            document.querySelectorAll(".slot").forEach(b => b.classList.remove("chosen"));
+            button.classList.add("chosen");
+        });
+    });
+</script>
+<script src="/static/call.js"></script>
+<script src="/static/voice.js"></script>
+{% endblock %}

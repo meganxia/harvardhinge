@@ -1,0 +1,165 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Search{% endblock %}
+
+{% block main %}
+{{ m.search_bar(query) }}
+
+<!-- Live results: filled in as you type (see the script below), no Enter needed -->
+<div id="live-results" class="card px-3 mb-3" hidden></div>
+
+<div id="browse">
+{% if not query %}
+<!-- Notes, like Instagram's: a short thought above each picture, gone after
+     24 hours. Yours comes first (tap it to write one), then everyone else's. -->
+<div class="status-row mb-3">
+    <div class="status-item">
+        <button class="status-bubble {{ 'status-empty' if not my_status.text }}" type="button" data-bs-toggle="collapse" data-bs-target="#status-form"
+                aria-expanded="false" aria-controls="status-form"><span class="status-text">{{ my_status.text or "+ Note" }}</span></button>
+        {{ m.avatar(my_status.profile, 64) }}
+        <div class="status-name">Your note</div>
+    </div>
+    {% for s in statuses %}
+        <a class="status-item" href="/profile/{{ s.profile.id }}">
+            <span class="status-bubble"><span class="status-text">{{ s.text }}</span></span>
+            {{ m.avatar(s.profile, 64) }}
+            <span class="status-name">{{ s.profile.name.split()[0] }}</span>
+        </a>
+    {% endfor %}
+</div>
+<form id="status-form" class="collapse card p-3 mb-3" action="/status" method="post">
+    <label class="form-label small fw-semibold" for="status-input">Share a thought. It shows above your picture for 24 hours.</label>
+    <div class="input-group">
+        <input id="status-input" class="form-control" name="note" maxlength="{{ max_status }}" value="{{ my_status.text or '' }}" placeholder="What's on your mind?" autocomplete="off">
+        <button class="btn btn-crimson" type="submit">Share</button>
+    </div>
+    {% if my_status.text %}<button class="btn btn-link btn-sm text-muted mt-1 p-0" type="submit" name="action" value="clear">Delete note</button>{% endif %}
+</form>
+{% endif %}
+{% if query %}
+    {# Without JavaScript, pressing Enter still searches. #}
+    {% if results %}
+        <div class="card px-3">
+            {% for p in results %}
+                <a class="list-row" href="/profile/{{ p.id }}">{{ m.avatar(p, 52) }}<div class="flex-grow-1 fw-semibold">{{ p.name }}</div></a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted">Nobody named "{{ query }}" is on Harvard Hinge yet.</p>
+    {% endif %}
+{% else %}
+    <!-- Filters: narrow Everyone by concentration, year, beliefs, politics,
+         hometown, MBTI, or star sign (FILTERS in app.py). Picking one reloads
+         the grid; each list only has answers someone here actually shows. -->
+    {# Every active filter, as URL parameters (a chip's link drops just its own). #}
+    {% set active = dict(chosen, listening="1") if listening else chosen %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="fw-bold flex-grow-1">Everyone{% if active %} <span class="text-muted fw-normal small">· {{ everyone | length }} of {{ total }}</span>{% endif %}</div>
+        <button class="btn btn-soft btn-sm rounded-pill" type="button" data-bs-toggle="collapse" data-bs-target="#filters"
+                aria-expanded="{{ 'true' if active else 'false' }}" aria-controls="filters">
+            <i class="bi bi-sliders text-crimson"></i> Filters{% if active %} <span class="filter-count">{{ active | length }}</span>{% endif %}
+        </button>
+    </div>
+    {% if active %}
+        <div class="chips mb-2">
+            {% if listening %}
+                <a class="chip filter-chip" href="/search?{{ chosen | urlencode }}" title="Remove this filter">
+                    <i class="bi bi-spotify"></i> Listening now <i class="bi bi-x"></i>
+                </a>
+            {% endif %}
+            {% for f in filters if f.chosen %}
+                {% set rest = active.copy() %}{% set _ = rest.pop(f.key) %}
+                <a class="chip filter-chip" href="/search?{{ rest | urlencode }}" title="Remove this filter">
+                    <i class="bi {{ f.icon }}"></i> {{ f.chosen }} <i class="bi bi-x"></i>
+                </a>
+            {% endfor %}
+            <a class="chip filter-chip filter-clear" href="/search">Clear all</a>
+        </div>
+    {% endif %}
+    <form id="filters" class="collapse card p-3 mb-3 {{ 'show' if active }}" action="/search" method="get">
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" name="listening" value="1" id="filter-listening"
+                   {{ "checked" if listening }} onchange="this.form.requestSubmit()">
+            <label class="form-check-label small fw-semibold" for="filter-listening"><i class="bi bi-spotify text-crimson"></i> Listening on Spotify now</label>
+        </div>
+        <div class="filter-grid">
+            {% for f in filters %}
+                <label class="filter-field">
+                    <span class="small fw-semibold"><i class="bi {{ f.icon }} text-crimson"></i> {{ f.label }}</span>
+                    <select class="form-select form-select-sm" name="{{ f.key }}" onchange="this.form.requestSubmit()">
+                        <option value="">Any</option>
+                        {% for option in f.options %}
+                            <option value="{{ option }}" {{ "selected" if f.chosen == option }}>{{ option }}</option>
+                        {% endfor %}
+                        {% if f.chosen and f.chosen not in f.options %}<option value="{{ f.chosen }}" selected>{{ f.chosen }}</option>{% endif %}
+                    </select>
+                </label>
+            {% endfor %}
+        </div>
+        <noscript><button class="btn btn-crimson btn-sm mt-2" type="submit">Apply</button></noscript>
+    </form>
+    {% if everyone %}
+        <!-- Everyone else who fits your preferences, as a grid of faces -->
+        <div class="face-grid">
+            {% for f in everyone %}{{ m.face(f) }}{% endfor %}
+        </div>
+    {% elif active %}
+        <p class="text-muted small">Nobody matches all of those filters. <a href="/search">Clear them</a> or try fewer.</p>
+    {% else %}
+        <p class="text-muted small">No one to suggest right now. Check back as more people join.</p>
+    {% endif %}
+{% endif %}
+</div>
+
+<script>
+    // Live search: ask /people.json as you type (waiting 150 ms after the last
+    // keystroke), and show matching names instead of the grid.
+    (function () {
+        const input = document.getElementById("search-input");
+        const results = document.getElementById("live-results");
+        const browse = document.getElementById("browse");
+        let timer = null;
+
+        function row(person) {
+            const link = document.createElement("a");
+            link.className = "list-row";
+            link.href = `/profile/${person.id}`;
+            const picture = person.photo_url
+                ? Object.assign(document.createElement("img"), {className: "avatar", src: person.photo_url, alt: ""})
+                : Object.assign(document.createElement("div"), {className: "avatar avatar-initials", textContent: person.initials});
+            picture.style.cssText = "width: 48px; height: 48px; font-size: 18px;";
+            const text = document.createElement("div");
+            text.className = "flex-grow-1";
+            // textContent (never innerHTML) so a name can't inject HTML.
+            text.append(Object.assign(document.createElement("div"), {className: "fw-semibold", textContent: person.name}));
+            link.append(picture, text);
+            return link;
+        }
+
+        async function search() {
+            const query = input.value.trim();
+            if (!query) {
+                results.hidden = true;
+                browse.hidden = false;
+                return;
+            }
+            const people = await fetch(`/people.json?q=${encodeURIComponent(query)}`).then(r => r.json()).catch(() => []);
+            if (input.value.trim() !== query) {
+                return;  // they kept typing; a newer search will fill this in
+            }
+            results.replaceChildren(...(people.length ? people.map(row)
+                : [Object.assign(document.createElement("div"), {className: "py-3 small text-muted", textContent: `Nobody named "${query}" yet.`})]));
+            results.hidden = false;
+            browse.hidden = true;
+        }
+
+        input.addEventListener("input", () => {
+            clearTimeout(timer);
+            timer = setTimeout(search, 150);
+        });
+    })();
+</script>
+<script src="/static/notes.js"></script>
+{{ m.like_modal(max_note_length) }}
+{% endblock %}

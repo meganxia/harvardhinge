@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% set back_url = "/settings" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block main %}
+<h1 class="page-title">Notifications</h1>
+<div class="card p-3 mb-4">
+    <div class="small text-muted mb-2">Get a notification when someone sends you today's like, when you match, and when your Weekly Match is revealed (while Harvard Hinge is open in a tab).</div>
+    <button class="btn btn-crimson btn-sm w-100" type="button" data-enable-notifications><i class="bi bi-bell"></i> Turn on notifications</button>
+</div>
+<form action="/settings/notifications" method="post" class="card p-3 mb-4">
+    <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" role="switch" name="sounds" id="sounds" {{ "checked" if g.user.sounds }} onchange="this.form.submit()">
+        <label class="form-check-label" for="sounds">Sounds <span class="small text-muted d-block">A sound when someone likes you, when you like each other, and when your Weekly Match arrives.</span></label>
+    </div>
+    <div class="d-flex gap-2 mt-2">
+        {% for name, label in [("like", "Secret admirer"), ("match", "You liked each other"), ("weekly", "Weekly Match")] %}
+            <button class="btn btn-soft btn-sm flex-fill" type="button" onclick="new Audio('/static/sounds/{{ name }}.wav').play()"><i class="bi bi-play-fill"></i> {{ label }}</button>
+        {% endfor %}
+    </div>
+</form>
+{% endblock %}

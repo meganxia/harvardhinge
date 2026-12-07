@@ -1,0 +1,82 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{# Editing (after sign-up) gets a back button to Settings. #}
+{% set back_url = "/settings" if g.user.setup_step >= 3 else None %}
+
+{% block title %}Personality Quiz{% endblock %}
+
+{% block main %}
+<div>
+    {% if not editing %}<p class="text-muted mb-1">Step 3 of 3</p>{% endif %}
+    <h2>Personality quiz</h2>
+    <p class="text-muted">
+        Find your four-letter type, MBTI-style: introvert or extravert, sensing or intuition,
+        thinking or feeling, judging or perceiving. For each pair, pick the dot closest to
+        the one that sounds more like you. Your type shows on your profile, and you choose whether it counts toward matching.
+    </p>
+
+    <form action="/setup/personality" method="post">
+        <div class="card p-4 mb-3">
+            <h5 class="mb-3">Which sounds more like you?</h5>
+            {% for item in mbti_items %}
+                {% set i = loop.index0 %}
+                <div class="mb-3 pb-3 {{ 'border-bottom' if not loop.last }}">
+                    <div class="mbti-pair">
+                        <span>{{ item.left }}</span>
+                        <span class="text-end">{{ item.right }}</span>
+                    </div>
+                    <div class="scale mbti-scale">
+                        {% for value in range(1, 8) %}
+                            <input class="btn-check" type="radio" name="p{{ i }}" id="p{{ i }}-{{ value }}" value="{{ value }}" required>
+                            <label class="btn btn-outline-secondary rounded-circle mbti-dot mbti-dot-{{ (value - 4) | abs }}" for="p{{ i }}-{{ value }}"></label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="card p-4 mb-3">
+            <h5 class="mb-3">In relationships</h5>
+            {% for item in value_items %}
+                <div class="mb-3 pb-3 {{ 'border-bottom' if not loop.last }}">
+                    <div class="fw-semibold mb-2">{{ item.text }}</div>
+                    <div class="scale">
+                        <span class="scale-label">{{ item.low }}</span>
+                        {% for value in range(1, 6) %}
+                            <input class="btn-check" type="radio" name="{{ item.key }}" id="{{ item.key }}-{{ value }}" value="{{ value }}" required>
+                            <label class="btn btn-outline-secondary rounded-circle" for="{{ item.key }}-{{ value }}">{{ value }}</label>
+                        {% endfor %}
+                        <span class="scale-label high">{{ item.high }}</span>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Optional: a star sign, and what counts toward personality compatibility. -->
+        <div class="card p-4 mb-3">
+            <h5 class="mb-1">Star sign <span class="text-muted fw-normal fs-6">(optional)</span></h5>
+            <p class="small text-muted mb-2">Shows on your profile next to your type, just for fun.</p>
+            <select class="form-select mb-3" name="zodiac" aria-label="Star sign">
+                <option value="">Rather not say</option>
+                {% for sign, symbol, element in zodiac_signs %}
+                    <option value="{{ sign }}" {{ "selected" if saved.zodiac == sign }}>{{ symbol }}&#xFE0E; {{ sign }}</option>
+                {% endfor %}
+            </select>
+            <div class="fw-semibold mb-1">Count toward your personality match</div>
+            <p class="small text-muted mb-2">Your relationship answers above always count. These only count with
+                someone who also chose to count them.</p>
+            <div class="form-check form-switch mb-1">
+                <input class="form-check-input" type="checkbox" role="switch" name="use_mbti" id="use_mbti" value="1" {{ "checked" if saved.use_mbti }}>
+                <label class="form-check-label" for="use_mbti">My MBTI type</label>
+            </div>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" name="use_zodiac" id="use_zodiac" value="1" {{ "checked" if saved.use_zodiac }}>
+                <label class="form-check-label" for="use_zodiac">My star sign</label>
+            </div>
+        </div>
+
+        <button class="btn btn-crimson btn-lg w-100" type="submit">{{ "Save" if editing else "Finish" }}</button>
+    </form>
+</div>
+{% endblock %}

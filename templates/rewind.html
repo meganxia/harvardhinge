@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+{% set back_url = "/invite" %}
+
+{% block title %}Rewind{% endblock %}
+
+{% block main %}
+<!-- Rewind: an invite perk. Bring back people you tapped Not interested on. -->
+<h1 class="page-title">Rewind</h1>
+<p class="text-muted small">People you tapped <em>Not interested</em> on. Bring them back and they can show up in your suggestions again.</p>
+{% if people %}
+    <div class="card px-3">
+        {% for person in people %}
+            <div class="list-row">
+                <a href="/profile/{{ person.id }}">{{ m.avatar(person, 44) }}</a>
+                <a class="flex-grow-1 fw-semibold text-reset" href="/profile/{{ person.id }}">{{ person.name }}</a>
+                <form action="/rewind/{{ person.id }}" method="post">
+                    <button class="btn btn-soft btn-sm" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Bring back</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="text-center text-muted py-5"><i class="bi bi-arrow-counterclockwise fs-1 d-block mb-2"></i>You haven't passed on anyone.</div>
+{% endif %}
+{% endblock %}

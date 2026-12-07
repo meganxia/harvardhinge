@@ -1,0 +1,136 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+{% set back_url = "/settings" %}
+
+{% block title %}Linked accounts{% endblock %}
+
+{% block main %}
+<h2 class="section-title mb-1">Linked accounts</h2>
+<p class="small text-muted mb-3">Everything that helps plan a date, in one place. Your calendar finds times you're both free; Spotify shows what you're listening to and lets you listen together;
+   your films and runs show on your profile and count toward who you match with.</p>
+
+<div class="fw-semibold mb-1"><i class="bi bi-calendar-heart text-crimson"></i> Calendar</div>
+<div class="card p-3 mb-4">
+    {% if g.user.calendar_source == "google" %}
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-google fs-4"></i>
+            <div class="flex-grow-1"><div class="fw-semibold">Google Calendar connected</div>
+                <div class="small text-muted">Date plans show when you're both free. We only see busy times, never event details.</div></div>
+        </div>
+        <form action="/calendar/disconnect" method="post" class="mt-2"><button class="btn btn-soft btn-sm w-100">Disconnect</button></form>
+    {% elif g.user.calendar_source == "sample" %}
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-calendar-check fs-4"></i>
+            <div class="flex-grow-1"><div class="fw-semibold">Sample calendar (demo)</div>
+                <div class="small text-muted">This demo account has a pretend class schedule. Connect Google to use your real one.</div></div>
+        </div>
+        <a class="btn btn-crimson btn-sm w-100 mt-2" href="/calendar/connect"><i class="bi bi-google"></i> Connect Google Calendar</a>
+    {% else %}
+        <div class="small text-muted mb-2">See when you and a match are both free when planning a date. We only see busy times, never event details.</div>
+        <a class="btn btn-crimson btn-sm w-100" href="/calendar/connect"><i class="bi bi-google"></i> Connect Google Calendar</a>
+    {% endif %}
+    {% if not gcal_configured and g.user.calendar_source != "google" %}
+        <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Google sign-in isn't configured on this server yet (see README).</div>
+    {% endif %}
+</div>
+
+<div class="fw-semibold mb-1"><i class="bi bi-spotify text-spotify"></i> Spotify</div>
+<div class="card p-3 mb-4">
+    {% if spotify_account %}
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-spotify fs-4 text-spotify"></i>
+            <div class="flex-grow-1"><div class="fw-semibold">{{ "Spotify connected" if spotify_account.source == "spotify" else "Sample playlist (demo)" }}</div>
+                <div class="small text-muted">Your profile shows what you're listening to, and people can listen along.
+                    {% if spotify_account.source == "sample" %}Connect Spotify to use your real music.{% endif %}</div></div>
+        </div>
+        <form action="/spotify/visibility" method="post" class="form-check form-switch small mt-2">
+            <input class="form-check-input" type="checkbox" role="switch" name="shown" id="spotify_shown" {{ "checked" if spotify_account.shown }} onchange="this.form.submit()">
+            <label class="form-check-label" for="spotify_shown">Show "What I'm listening to" on my profile</label>
+        </form>
+        {% if spotify_account.source == "spotify" %}
+            <form action="/spotify/disconnect" method="post" class="mt-2"><button class="btn btn-soft btn-sm w-100">Disconnect</button></form>
+        {% else %}
+            <a class="btn btn-spotify btn-sm w-100 mt-2" href="/spotify/connect"><i class="bi bi-spotify"></i> Connect Spotify</a>
+        {% endif %}
+    {% else %}
+        <div class="small text-muted mb-2">Show what you're listening to on your profile, and listen along with other people (or let them listen along with you). Listening along plays on your Spotify app with Spotify Premium, or right here in the browser.</div>
+        <a class="btn btn-spotify btn-sm w-100" href="/spotify/connect"><i class="bi bi-spotify"></i> Connect Spotify</a>
+    {% endif %}
+    {% if not spotify_configured and (not spotify_account or spotify_account.source != "spotify") %}
+        <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Spotify sign-in isn't configured on this server yet (see README).</div>
+    {% endif %}
+</div>
+
+<div class="fw-semibold mb-1"><i class="bi bi-stars text-crimson"></i> Films and activities</div>
+<p class="small text-muted mb-2">Your shelves come straight from each account, just as they look there. Nothing is typed in.</p>
+
+{% for source, info in sources.items() %}
+    {% set account = accounts.get(source) %}
+    {% set shelf = shelves.get(source) %}
+    <div class="card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="fw-semibold"><i class="bi {{ info.icon }} text-crimson"></i> {{ info.label }} <span class="text-muted fw-normal small">· {{ info.noun }}</span></div>
+            {% if account %}
+                <form action="/connections" method="post" class="form-check form-switch small mb-0">
+                    <input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="action" value="show">
+                    <input class="form-check-input" type="checkbox" role="switch" name="shown" id="{{ source }}_shown" {{ "checked" if account.shown }} onchange="this.form.submit()">
+                    <label class="form-check-label text-muted" for="{{ source }}_shown">Show</label>
+                </form>
+            {% endif %}
+        </div>
+
+        {% if account %}
+            <div class="small text-muted mb-2">
+                {% if account.sample %}<i class="bi bi-info-circle"></i> Sample {{ info.label }} data (demo account).
+                {% elif account.username %}<i class="bi bi-check-circle-fill text-success"></i> Connected{% if source != "strava" %} as <strong>{{ account.username }}</strong>{% endif %}.
+                {% endif %}
+            </div>
+            {% if shelf %}{{ m.interests_section([shelf]) }}{% endif %}
+        {% endif %}
+
+        {% if info.connect == "username" %}
+            {% if account and not account.sample %}
+                <div class="d-flex gap-2 mt-2">
+                    <form action="/connections" method="post" class="flex-fill">
+                        <input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="action" value="refresh">
+                        <button class="btn btn-soft btn-sm w-100" type="submit"><i class="bi bi-arrow-repeat"></i> Refresh from {{ info.label }}</button>
+                    </form>
+                    <form action="/connections" method="post">
+                        <input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="action" value="disconnect">
+                        <button class="btn btn-soft btn-sm" type="submit">Disconnect</button>
+                    </form>
+                </div>
+            {% else %}
+                <form action="/connections" method="post" class="input-group mt-1">
+                    <input type="hidden" name="source" value="{{ source }}"><input type="hidden" name="action" value="connect">
+                    <input class="form-control" name="username" maxlength="120" placeholder="{{ info.username_hint }}" autocomplete="off" required>
+                    <button class="btn btn-crimson" type="submit">Connect</button>
+                </form>
+                {% if source == "letterboxd" %}
+                    <div class="small text-muted mt-1">We import the four favorite films on your public Letterboxd profile.</div>
+                {% else %}
+                    <div class="small text-muted mt-1">We import your {{ info.noun | lower }} from your public {{ info.label }} profile.</div>
+                {% endif %}
+            {% endif %}
+        {% elif info.connect == "oauth" %}
+            {% if account and not account.sample %}
+                <div class="d-flex gap-2 mt-2">
+                    <form action="/connections" method="post" class="flex-fill">
+                        <input type="hidden" name="source" value="strava"><input type="hidden" name="action" value="refresh">
+                        <button class="btn btn-soft btn-sm w-100" type="submit"><i class="bi bi-arrow-repeat"></i> Refresh from Strava</button>
+                    </form>
+                    <form action="/connections" method="post">
+                        <input type="hidden" name="source" value="strava"><input type="hidden" name="action" value="disconnect">
+                        <button class="btn btn-soft btn-sm" type="submit">Disconnect</button>
+                    </form>
+                </div>
+            {% else %}
+                <a class="btn btn-strava btn-sm w-100 mt-1" href="/strava/connect"><i class="bi bi-activity"></i> Connect with Strava</a>
+                {% if not strava_configured %}
+                    <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Strava sign-in isn't configured on this server yet (see README).</div>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endfor %}
+{% endblock %}

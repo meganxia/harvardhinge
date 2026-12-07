@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}You liked each other!{% endblock %}
+
+{% block main %}
+<!-- Full-screen "You liked each other!" celebration. The animations are pure CSS
+     (see the match screen in styles.css) and are skipped when
+     Reduce motion is on. -->
+<div class="match-screen" data-sound="match">
+    {# Hearts that float up behind everything, at different spots and speeds. #}
+    {% for left, delay, duration, size in [(8, 0, 7, 1.4), (22, 2.5, 9, 1), (38, 1, 8, 1.8), (55, 3.5, 10, 1.1), (70, 0.5, 7.5, 1.5), (86, 2, 9, 1.2), (94, 4, 8, 0.9)] %}
+        <i class="bi bi-heart-fill floating-heart" style="left: {{ left }}%; font-size: {{ size }}rem; animation-duration: {{ duration }}s; animation-delay: {{ delay }}s;"></i>
+    {% endfor %}
+
+    <div class="match-title">You liked each other!</div>
+
+    <div class="match-avatars">
+        <div class="left">{{ m.avatar(me, 116, "card") }}</div>
+        <div class="match-heart"><i class="bi bi-heart-fill"></i></div>
+        <div class="right">{{ m.avatar(other, 116, "card") }}</div>
+    </div>
+
+    <div class="match-details mb-4">
+        <h2 class="fw-bold mb-2">{{ other.name }}</h2>
+        <p class="mb-3 opacity-75">You sent each other a like on the same day, so you've both been revealed.</p>
+        <div class="d-flex justify-content-center">{{ m.chips(other) }}</div>
+    </div>
+
+    <div class="match-actions">
+        <a class="btn btn-white btn-lg w-100 mb-2" href="/chat/{{ chat_id }}"><i class="bi bi-chat-heart-fill"></i> Connect</a>
+        <a class="btn btn-link text-white" href="/">Keep browsing</a>
+    </div>
+</div>
+{% endblock %}

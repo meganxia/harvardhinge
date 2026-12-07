@@ -1,0 +1,86 @@
+{% extends "layout.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Roster{% endblock %}
+
+{% block main %}
+<!-- Search, like Instagram's messages: filters your chats, and finds anyone on
+     Harvard Hinge to message. Messages always show your name; only likes can
+     be secret, so a secret admirer's conversation stays "Secret admirer". -->
+<div class="search-wrap mb-3 mt-1">
+    <i class="bi bi-search"></i>
+    <input id="roster-search" class="form-control pill-input" type="search" placeholder="Start chatting" autocomplete="off" aria-label="Search for someone to chat with">
+</div>
+
+<div id="roster-list">
+{% if conversations %}
+    <div class="fw-bold mb-1">Messages</div>
+    <div class="card px-3 mb-3">
+        {% for c in conversations %}
+            <a class="list-row {{ 'is-unread' if c.unread }}" href="/chat/{{ c.id }}" data-name="{{ c.other.name | lower if c.other else 'secret admirer' }}">
+                {# c.other is None for anonymous admirers: app.py removes their identity. #}
+                {% if c.other %}{{ m.avatar(c.other, 52) }}{% else %}{{ m.anonymous_avatar(52) }}{% endif %}
+                <div class="flex-grow-1 overflow-hidden">
+                    <div class="d-flex justify-content-between align-items-baseline">
+                        <span class="fw-semibold">{{ c.other.name if c.other else "Secret admirer" }}</span>
+                        <span class="small text-muted">{{ c.last_activity | friendly_date }}</span>
+                    </div>
+                    <div class="small text-truncate {{ 'fw-semibold text-body' if c.unread else 'text-muted' }}">{{ c.preview }}</div>
+                </div>
+                {% if c.unread %}<span class="unread-dot" title="New message"></span>{% endif %}
+            </a>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% if startable %}
+    <!-- Hidden until you search: people you can start a chat with -->
+    <div id="start-section" hidden>
+        <div class="fw-bold mb-1">Start a chat</div>
+        <div class="card px-3 mb-3">
+            {% for p in startable %}
+                <form action="/message/{{ p.id }}" method="post" data-name="{{ p.name | lower }}">
+                    <button class="list-row list-row-button" type="submit">
+                        {{ m.avatar(p, 52) }}
+                        <span class="flex-grow-1 fw-semibold">{{ p.name }}</span>
+                        <i class="bi bi-chat text-crimson"></i>
+                    </button>
+                </form>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+<div id="no-results" class="text-center text-muted small py-3" hidden>No one on Harvard Hinge by that name.</div>
+
+{% if not conversations %}
+    <div id="roster-empty" class="text-center text-muted py-5">
+        <i class="bi bi-chat-heart fs-1 d-block mb-2"></i>
+        Your Roster is empty. Search above to message anyone on Harvard Hinge,
+        or start a chat from a like, a match, or someone's profile.
+    </div>
+{% endif %}
+</div>
+
+<script>
+    // Filter as you type: matching chats stay, and everyone else by that name
+    // appears under "Start a chat". Names only; nothing is sent anywhere.
+    (function () {
+        const input = document.getElementById("roster-search");
+        const start = document.getElementById("start-section");
+        const empty = document.getElementById("roster-empty");
+        const none = document.getElementById("no-results");
+        input.addEventListener("input", () => {
+            const query = input.value.trim().toLowerCase();
+            let shown = 0;
+            document.querySelectorAll("#roster-list [data-name]").forEach(row => {
+                const match = !query || row.dataset.name.includes(query);
+                row.hidden = !match || (!query && row.closest("#start-section") !== null);
+                if (match && query) shown++;
+            });
+            if (start) start.hidden = !query || !start.querySelector("[data-name]:not([hidden])");
+            if (empty) empty.hidden = Boolean(query);
+            none.hidden = !query || shown > 0;
+        });
+    })();
+</script>
+{% endblock %}
