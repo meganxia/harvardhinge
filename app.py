@@ -20,6 +20,7 @@ import hashlib
 import os
 from datetime import date, datetime, timedelta, timezone
 import secrets
+import threading
 from functools import wraps
 from urllib.parse import quote
 
@@ -911,7 +912,7 @@ def index():
         midnight = datetime.combine(now().date() + timedelta(days=1), datetime.min.time(), tzinfo=TIMEZONE)
         return render_template("landing.html", harvardkey=harvardkey.is_configured(), midnight=midnight.isoformat(),
                                invited_by=inviter_name(),
-                               reveal_at=reveal_time(current_week()).isoformat())
+                               reveal_at=next_reveal().isoformat())
     return home()
 
 
@@ -2237,6 +2238,13 @@ def reveal_time(week):
     return datetime(sunday.year, sunday.month, sunday.day, REVEAL_HOUR, tzinfo=TIMEZONE)
 
 
+def next_reveal():
+    """The next reveal still to come, for countdowns. After this Sunday's 8 PM
+    it's next Sunday's: a countdown to a time already past would read zero."""
+    reveal = reveal_time(current_week())
+    return reveal if now() < reveal else reveal + timedelta(days=7)
+
+
 def huzz_reveal_label():
     """'Sunday at 8 PM' style text for the walkthrough and quiz pages."""
     return "Sunday at 8 PM"
@@ -2249,15 +2257,22 @@ def previous_week(week):
     return f"{y}-W{w:02d}"
 
 
+MATCHING_LOCK = threading.Lock()
+
+
 @app.before_request
 def ensure_weekly_matching():
-    """Once a week's reveal time has passed, run that week's matching (once)."""
+    """Once a week's reveal time has passed, run that week's matching (once).
+    Several requests can arrive together (a page and its polling), so only one
+    runs it: the rest wait, then find it done instead of running it again."""
     if g.get("user") is None or request.endpoint in (None, "static"):
         return
     week = current_week()
     for w in (previous_week(week), week):
         if now() >= reveal_time(w) and not matching_has_run(w):
-            weekly_matching.run(db, w)
+            with MATCHING_LOCK:
+                if not matching_has_run(w):
+                    weekly_matching.run(db, w)
 
 
 def latest_huzz(user_id):
@@ -2398,7 +2413,7 @@ def huzz():
     if weekly_lock:
         return render_template(
             "huzz.html", week=week, answered=answered, quiz_closed=matching_has_run(week),
-            reveal_at=reveal_time(week).isoformat(), hold=g.user["huzz_hold"],
+            reveal_at=next_reveal().isoformat(), hold=g.user["huzz_hold"],
             weekly_lock=weekly_lock, waiting=latest is not None, past=[])
     score, shared, side_by_side, chat_id, ideas = None, [], [], None, []
     if latest:
@@ -2421,7 +2436,7 @@ def huzz():
 
     return render_template(
         "huzz.html", week=week, answered=answered, quiz_closed=matching_has_run(week),
-        reveal_at=reveal_time(week).isoformat(), hold=g.user["huzz_hold"],
+        reveal_at=next_reveal().isoformat(), hold=g.user["huzz_hold"],
         latest=latest, score=score, shared=shared, side_by_side=side_by_side, chat_id=chat_id,
         ideas=ideas if latest else [], date_lock=perk_lock("date"),
         past=history[1:],
@@ -2451,7 +2466,7 @@ def huzz_reveal():
 def huzz_new():
     """"A new Weekly Match quiz just dropped": shown once each week."""
     db.execute("UPDATE users SET quiz_intro_week = ? WHERE id = ?", current_week(), g.user["id"])
-    return render_template("huzz_new.html", reveal_at=reveal_time(current_week()).isoformat())
+    return render_template("huzz_new.html", reveal_at=next_reveal().isoformat())
 
 
 @app.route("/huzz/connect", methods=["POST"])

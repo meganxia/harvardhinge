@@ -1,13 +1,15 @@
 // Counts down to the Weekly Match reveal. Any element with
 // data-countdown="<ISO time>" gets its [data-unit] children updated every
-// second. At zero, the page reloads: the server then runs the matching and
-// shows the reveal.
+// second. When it reaches zero while you watch, the page reloads once: the
+// server then runs the matching and shows the reveal. A countdown that is
+// already at zero when the page opens never reloads (that would loop).
 //
 // AI citation: this file was generated with the help of Claude (Anthropic).
 
 (function () {
     document.querySelectorAll("[data-countdown]").forEach(element => {
         const deadline = new Date(element.dataset.countdown).getTime();
+        const reloadAtZero = deadline > Date.now();
         const units = {
             days: element.querySelector('[data-unit="days"]'),
             hours: element.querySelector('[data-unit="hours"]'),
@@ -19,7 +21,9 @@
             let left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
             if (left === 0) {
                 clearInterval(timer);
-                setTimeout(() => location.reload(), 1500);
+                if (reloadAtZero) {
+                    setTimeout(() => location.reload(), 1500);
+                }
             }
             if (units.days) {          // without a days box, hours just keep counting up
                 units.days.textContent = Math.floor(left / 86400);
