@@ -888,7 +888,12 @@ def fresh_status(user):
     if not user["note"] or not user["note_at"]:
         return None
     posted = datetime.fromisoformat(str(user["note_at"]))
-    return user["note"] if datetime.utcnow() - posted < timedelta(hours=STATUS_HOURS) else None
+    # SQLite's CURRENT_TIMESTAMP is UTC without a time zone, so compare it with
+    # the current UTC time, also without one. (Not datetime.utcnow(): Python
+    # 3.12 deprecates it, and the cs50 library briefly turns every warning
+    # into an error while it runs a query, which crashed pages on Render.)
+    utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
+    return user["note"] if utc_now - posted < timedelta(hours=STATUS_HOURS) else None
 
 
 def has_unseen(user_id, kinds):
