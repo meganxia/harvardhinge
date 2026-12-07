@@ -5,6 +5,7 @@ AI citation: this file was generated with the help of Claude (Anthropic).
 login_required() follows the same pattern as CS50's Finance problem set.
 """
 
+import zlib
 from datetime import datetime, timedelta
 from functools import wraps
 from zoneinfo import ZoneInfo
@@ -135,7 +136,10 @@ def public_view(user, viewer_id):
         "name": user["name"],
         "initials": initials(user["name"]),
         # Their photo, or None: then avatars show their initials instead.
-        "photo_url": f"/photo/{user['id']}" if user["photo"] and visible("photo") else None,
+        # ?v= changes whenever they upload a new photo, so browsers can keep
+        # a photo for a day without ever showing an old one (see photo() in app.py).
+        "photo_url": f"/photo/{user['id']}?v={zlib.crc32(user['photo'].encode()):x}"
+                     if user["photo"] and visible("photo") else None,
         "has_photo": bool(user["photo"] and visible("photo")),
         "class_year": user["class_year"] if visible("year") else None,
         "concentration": user["concentration"] if visible("concentration") else None,

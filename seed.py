@@ -437,6 +437,10 @@ def main():
         if name in photo_of:
             filename = f"seed-{user_id}.jpg"
             shutil.copy(photo_of[name], os.path.join(UPLOADS, filename))
+            # Its small copy for round pictures in lists (see photo() in app.py).
+            thumb = os.path.join(os.path.dirname(photo_of[name]), "thumbs", os.path.basename(photo_of[name]))
+            if os.path.exists(thumb):
+                shutil.copy(thumb, os.path.join(UPLOADS, f"seed-{user_id}-sm.jpg"))
             cursor.execute("UPDATE users SET photo = ? WHERE id = ?", (filename, user_id))
 
         # Most people have Spotify "connected" (a sample playlist, see spotify.py).

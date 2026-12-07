@@ -9,7 +9,10 @@
     {% set height = (size * 1.25) | int if shape == "card" else size %}
     {% set aura = "on-air" if profile.id and on_air(profile.id) else "" %}
     {% if profile.photo_url %}
-        <img class="avatar avatar-{{ shape }} {{ aura }}" src="{{ profile.photo_url }}" alt="{{ profile.name }}" style="width: {{ size }}px; height: {{ height }}px;"{% if aura %} title="Listening on Spotify now"{% endif %}>
+        {# Pictures up to 160px tall use the small copy (sharp on retina screens, a
+           quarter of the download), and only load once they're near the screen. #}
+        {% set src = profile.photo_url ~ ("&sm=1" if height <= 160 else "") %}
+        <img class="avatar avatar-{{ shape }} {{ aura }}" src="{{ src }}" loading="lazy" decoding="async" alt="{{ profile.name }}" style="width: {{ size }}px; height: {{ height }}px;"{% if aura %} title="Listening on Spotify now"{% endif %}>
     {% else %}
         <div class="avatar avatar-initials avatar-{{ shape }} {{ aura }}" style="width: {{ size }}px; height: {{ height }}px; font-size: {{ (size / 2.6) | int }}px;"{% if aura %} title="Listening on Spotify now"{% endif %}>{{ profile.initials }}</div>
     {% endif %}
@@ -187,7 +190,7 @@
 {% macro like_modal(max_length) %}
     <div class="modal fade" id="like-modal" tabindex="-1" aria-labelledby="like-modal-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content like-modal" action="/admire" method="post">
+            <form class="modal-content like-modal" action="/admire" method="post" data-return>
                 <input type="hidden" name="recipient_id">
                 <input type="hidden" name="next">
                 <div class="modal-body text-center p-4">
@@ -277,12 +280,12 @@
                     <div class="small text-muted mt-2"><i class="bi bi-headphones"></i> {{ profile.listeners | join(", ") }} {{ "is" if profile.listeners | length == 1 else "are" }} listening along</div>
                 {% endif %}
             {% elif listening_with and listening_with.id == profile.id %}
-                <form action="/listen/leave" method="post" class="mt-2" target="_top">
+                <form action="/listen/leave" method="post" class="mt-2" target="_top" data-return data-keep-popup>
                     <input type="hidden" name="next" value="{{ request.path }}">
                     <button class="btn btn-soft ig-button w-100" type="submit"><i class="bi bi-headphones"></i> Listening along · Leave</button>
                 </form>
             {% else %}
-                <form action="/listen/{{ profile.id }}" method="post" class="mt-2" target="_top">
+                <form action="/listen/{{ profile.id }}" method="post" class="mt-2" target="_top" data-return data-keep-popup>
                     <input type="hidden" name="next" value="{{ request.path }}">
                     <button class="btn btn-spotify ig-button w-100" type="submit"><i class="bi bi-headphones"></i> Listen along</button>
                 </form>

@@ -41,6 +41,7 @@ GRIDS = os.path.join(HERE, "portraits", "sources", "grids")
 OUT = os.path.join(HERE, "portraits")
 KIND = {"M": "man", "W": "woman", "X": "nonbinary"}
 SIZE = 640
+THUMB = 320   # the small copy in portraits/thumbs/
 
 # Columns and rows of each grid (all 5 across; 1.png has 5 rows, the rest 4).
 LAYOUT = {"1.png": (5, 5)}
@@ -224,11 +225,18 @@ def main():
         os.remove(old)
     counts = {}
     ethnicities = {}
+    # Small copies for round pictures in lists (served by /photo in app.py), so a
+    # page of ~200 faces downloads about a quarter as much.
+    thumbs = os.path.join(OUT, "thumbs")
+    os.makedirs(thumbs, exist_ok=True)
+    for old in glob.glob(os.path.join(thumbs, "*.jpg")):
+        os.remove(old)
     for label, photo in photos:
         kind = KIND[label[0]]
         counts[kind] = counts.get(kind, 0) + 1
         filename = f"{kind}-{counts[kind]:03}.jpg"
         photo.save(os.path.join(OUT, filename), quality=92)
+        photo.resize((THUMB, THUMB), Image.LANCZOS).save(os.path.join(thumbs, filename), quality=85)
         ethnicities[filename] = ETHNICITY[label[1]]
     # seed.py reads this to give each face a name that fits it.
     with open(os.path.join(OUT, "faces.json"), "w") as f:

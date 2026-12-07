@@ -126,7 +126,7 @@
             link.className = "list-row";
             link.href = `/profile/${person.id}`;
             const picture = person.photo_url
-                ? Object.assign(document.createElement("img"), {className: "avatar", src: person.photo_url, alt: ""})
+                ? Object.assign(document.createElement("img"), {className: "avatar", src: person.photo_url + "&sm=1", alt: ""})
                 : Object.assign(document.createElement("div"), {className: "avatar avatar-initials", textContent: person.initials});
             picture.style.cssText = "width: 48px; height: 48px; font-size: 18px;";
             const text = document.createElement("div");

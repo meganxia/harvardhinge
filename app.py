@@ -60,6 +60,9 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 # Store sessions on the server's filesystem (as in Finance), not in cookies.
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
+# Browsers may reuse CSS, scripts, and images in static/ for 10 minutes
+# instead of asking for them again on every page.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 600
 Session(app)
 
 # Photos are saved here, outside static/, so they're only served through
@@ -681,7 +684,19 @@ def photo(user_id):
         abort(404)
     if not rows[0]["show_photo"] and user_id != g.user["id"]:
         abort(404)
-    return send_from_directory(UPLOAD_FOLDER, rows[0]["photo"])
+    # ?sm=1 (round pictures in lists): the small copy, if there is one
+    # (seed.py makes them for the sample headshots), about a quarter the size.
+    filename = rows[0]["photo"]
+    small = os.path.splitext(filename)[0] + "-sm.jpg"
+    if request.args.get("sm") and os.path.exists(os.path.join(UPLOAD_FOLDER, small)):
+        filename = small
+    # The URL changes with each new photo (?v= in public_view), so the browser
+    # can keep it for a day instead of downloading it again on every page.
+    # "private": only this browser, never a shared cache, since it needs a login.
+    response = send_from_directory(UPLOAD_FOLDER, filename, max_age=86400)
+    response.cache_control.private = True
+    response.cache_control.public = False
+    return response
 
 
 # ---------------------------------------------------------------------------
@@ -2263,6 +2278,7 @@ def previous_week(week):
 
 
 MATCHING_LOCK = threading.Lock()
+MATCHED_WEEKS = set()   # weeks whose matching has already run
 
 
 @app.before_request
@@ -2274,10 +2290,13 @@ def ensure_weekly_matching():
         return
     week = current_week()
     for w in (previous_week(week), week):
-        if now() >= reveal_time(w) and not matching_has_run(w):
+        if w in MATCHED_WEEKS or now() < reveal_time(w):
+            continue
+        if not matching_has_run(w):
             with MATCHING_LOCK:
                 if not matching_has_run(w):
                     weekly_matching.run(db, w)
+        MATCHED_WEEKS.add(w)   # remembered, so later requests skip the database check
 
 
 def latest_huzz(user_id):

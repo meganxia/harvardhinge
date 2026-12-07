@@ -25,6 +25,30 @@
     {% if embed %}
         {# Inside the desktop profile pop-up: links and forms open in the page around it. #}
         <base target="_parent">
+        <script>
+            // Forms marked data-return (Send today's like, Listen along) come back
+            // to the page under the pop-up, not to a full-page profile. With
+            // data-keep-popup, that page opens this profile's pop-up again
+            // (?popup=, see static/popup.js).
+            document.addEventListener("submit", function (event) {
+                const form = event.target;
+                const next = form.querySelector("input[name=next]");
+                if (!form.hasAttribute("data-return") || !next) {
+                    return;
+                }
+                let page;
+                try {
+                    page = new URL(window.parent.location.href);
+                } catch (error) {
+                    return;   // not inside our own page
+                }
+                page.searchParams.delete("popup");
+                if (form.hasAttribute("data-keep-popup")) {
+                    page.searchParams.set("popup", location.pathname);
+                }
+                next.value = page.pathname + page.search;
+            }, true);
+        </script>
     {% endif %}
 </head>
 {# in_shell: this page is in the frame of the listening shell (shell.html),
@@ -100,7 +124,7 @@
                 </a>
                 <a class="tab {{ 'active' if path in ['/me', '/settings'] or path.startswith('/setup') }}" href="/me">
                     <span class="tab-avatar {{ 'active' if path in ['/me', '/settings'] or path.startswith('/setup') }}">
-                        {% if my_avatar.photo_url %}<img src="{{ my_avatar.photo_url }}" alt="">{% else %}{{ my_avatar.initials }}{% endif %}
+                        {% if my_avatar.photo_url %}<img src="{{ my_avatar.photo_url }}&sm=1" alt="">{% else %}{{ my_avatar.initials }}{% endif %}
                     </span>Profile
                 </a>
             </div>

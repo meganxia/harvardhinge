@@ -23,6 +23,20 @@
         bootstrap.Modal.getOrCreateInstance(popup).show();
     });
 
+    // ?popup=/profile/<id>: open that profile's pop-up right away (after
+    // Listen along inside a pop-up, so it stays a pop-up), then tidy the URL.
+    const params = new URLSearchParams(location.search);
+    const reopen = params.get("popup");
+    if (reopen) {
+        params.delete("popup");
+        history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+        if (/^\/profile\/\d+$/.test(reopen) && wide.matches) {
+            frame.src = reopen + "?embed=1&theme=" + document.documentElement.dataset.bsTheme;
+            // Bootstrap's script loads after this one.
+            document.addEventListener("DOMContentLoaded", () => bootstrap.Modal.getOrCreateInstance(popup).show());
+        }
+    }
+
     // Empty the frame when closed, so audio or modals inside it stop.
     popup.addEventListener("hidden.bs.modal", () => { frame.src = "about:blank"; });
 })();
