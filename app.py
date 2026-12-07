@@ -347,6 +347,8 @@ def login():
         flash("Invalid email or password.", "danger")
         return render_template("login.html", email=email, harvardkey=harvardkey.is_configured()), 403
 
+    if email == DEMO_EMAIL:
+        return demo_login()   # the demo starts fresh every time (reset_demo())
     session["user_id"] = rows[0]["id"]
     session["stamp"] = login_stamp(rows[0]["hash"])
     return redirect("/")
@@ -403,9 +405,61 @@ def harvard_callback():
     return redirect("/")
 
 
+DEMO_SNAPSHOT = os.path.join(app.root_path, "demo_snapshot.db")
+DEMO_LOCK = threading.Lock()
+
+
+def reset_demo():
+    """Put the whole site back the way seed.py leaves it, so every time
+    someone logs in as the demo it starts fresh: today's like unsent, no
+    listening along, every opening animation waiting. (Made for recording
+    demos one after another.)
+
+    Seeding takes a moment, so it happens once a day: the result is saved
+    to demo_snapshot.db, and later demo logins just copy that snapshot back
+    into hinge.db with SQLite's backup, which is safe while the server runs."""
+    import sqlite3
+    import seed
+    database = os.path.join(app.root_path, "hinge.db")
+    with DEMO_LOCK:
+        fresh = False
+        if os.path.exists(DEMO_SNAPSHOT):
+            with sqlite3.connect(DEMO_SNAPSHOT) as snap:
+                made = snap.execute("SELECT value FROM demo_meta WHERE key = 'day'").fetchone()
+            fresh = made is not None and made[0] == today()
+        if not fresh:
+            seed.DATABASE = database
+            seed.UPLOADS = UPLOAD_FOLDER
+            seed.main()
+            # Run any weekly matching that's due now, so it's in the snapshot.
+            week = current_week()
+            for w in (previous_week(week), week):
+                if now() >= reveal_time(w) and not matching_has_run(w):
+                    weekly_matching.run(db, w)
+            source = sqlite3.connect(database)
+            target = sqlite3.connect(DEMO_SNAPSHOT)
+            source.backup(target)
+            source.close()
+            target.execute("CREATE TABLE IF NOT EXISTS demo_meta (key TEXT PRIMARY KEY, value TEXT)")
+            target.execute("INSERT OR REPLACE INTO demo_meta VALUES ('day', ?)", (today(),))
+            target.commit()
+            target.close()
+        else:
+            snap = sqlite3.connect(DEMO_SNAPSHOT)
+            target = sqlite3.connect(database)
+            snap.backup(target)
+            target.execute("DROP TABLE IF EXISTS demo_meta")
+            target.commit()
+            snap.close()
+            target.close()
+        MATCHED_WEEKS.clear()   # the restored database decides what has run
+
+
 @app.route("/demo", methods=["POST"])
 def demo_login():
-    """"Try the demo" on the home page: log in as the seeded demo account."""
+    """"Try the demo" on the home page: log in as the seeded demo account,
+    after resetting everything (reset_demo())."""
+    reset_demo()
     rows = db.execute("SELECT id FROM users WHERE email = ?", DEMO_EMAIL)
     if not rows:
         flash("There's no demo account on this server. Run python seed.py to make one.", "warning")

@@ -5,3 +5,4 @@ uploads/
 hinge.db
 .DS_Store
 .env
+demo_snapshot.db

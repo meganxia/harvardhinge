@@ -29,6 +29,8 @@ On a Mac, port 5000 is taken by AirPlay, so use `flask run --port 5001`.
 
 Open the link `flask run` prints and tap Try the demo. You can also log in with `demo@college.harvard.edu`, password `crimson123`. Every fake student uses the same password, with emails like `jordan.lee@college.harvard.edu`.
 
+Every time you log in as the demo, the whole site resets to its starting state, so you can run through it again from the beginning.
+
 Things to try as the demo student:
 
 1. When you open the app, a match screen plays, then a secret admirer.
