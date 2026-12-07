@@ -4,3 +4,4 @@ Flask-Session
 requests
 curl_cffi
 gunicorn
+pywebpush

@@ -46,6 +46,7 @@ from questions import (
 import gcal
 import harvardkey
 import invites
+import push
 import spotify
 import match as weekly_matching
 from interests import (SOURCES, clean_username, import_feed, load_interests, save_items, strava_activities,
@@ -135,9 +136,29 @@ class WorldDB:
         self.demo = SQL(f"sqlite:///{DEMO_DB}")
         self.real = SQL(f"sqlite:///{REAL_DB}") if BETA else None
 
-    def execute(self, sql, *args, **kwargs):
-        return (self.real if world() == "real" else self.demo).execute(sql, *args, **kwargs)
+    def current(self):
+        """This request's world's database itself (for work done in a
+        background thread, which has no request to tell the world by)."""
+        return self.real if world() == "real" else self.demo
 
+    def execute(self, sql, *args, **kwargs):
+        return self.current().execute(sql, *args, **kwargs)
+
+
+def upgrade_database(path):
+    """Add tables that were added to schema.sql after a database was made
+    (everything from "-- Push notifications" on, written as IF NOT EXISTS),
+    so a real database keeps its data across updates."""
+    import sqlite3
+    with open(os.path.join(app.root_path, "schema.sql")) as f:
+        schema = f.read()
+    with sqlite3.connect(path) as connection:
+        connection.executescript(schema[schema.index("-- Push notifications"):])
+
+
+for path in [DEMO_DB] + ([REAL_DB] if BETA else []):
+    if os.path.exists(path):
+        upgrade_database(path)
 
 db = WorldDB()
 
@@ -865,6 +886,19 @@ def notify(user_id, kind, actor_id=None, chat_id=None, seen=False, note_id=None)
         "INSERT INTO notifications (user_id, kind, actor_id, chat_id, note_id, pushed, seen) VALUES (?, ?, ?, ?, ?, ?, ?)",
         user_id, kind, actor_id, chat_id, note_id, int(seen), int(seen),
     )
+    if not seen:
+        # Also to their phone or computer, even if the app is closed (push.py).
+        names = {}
+        if actor_id:
+            names[actor_id] = db.execute("SELECT name FROM users WHERE id = ?", actor_id)[0]["name"]
+        push.send(db.current(), user_id, "Harvard Hinge", notification_text({"kind": kind, "actor_id": actor_id}, names))
+
+
+def push_new_message(other_id, notes, chat_id, preview):
+    """Tell the other person in a chat about a new message, by name only if
+    they already know who the sender is (a secret admirer stays secret)."""
+    sender = g.user["name"].split()[0] if describe_pair(other_id, notes)[2] else "Your secret admirer"
+    push.send(db.current(), other_id, sender, preview, f"/chat/{chat_id}")
 
 
 def notification_text(n, names):
@@ -1835,12 +1869,14 @@ def chat(note_id):
                 flash(f"Messages must be 1 to {MAX_MESSAGE_LENGTH} characters.", "danger")
             else:
                 db.execute("INSERT INTO messages (note_id, sender_id, body) VALUES (?, ?, ?)", chat_id, me_id, body)
+                push_new_message(other_id, notes, chat_id, body if len(body) <= 100 else body[:99] + "…")
         elif kind == "gif":
             gif = request.form.get("gif")
             if gif not in GIFS:
                 abort(400)
             db.execute("INSERT INTO messages (note_id, sender_id, kind, body) VALUES (?, ?, 'gif', ?)",
                        chat_id, me_id, gif)
+            push_new_message(other_id, notes, chat_id, "Sent a GIF")
         elif kind == "date" and perk_lock("date"):
             flash(f"Planning a date unlocks when {invites.NEEDED['date']} friends join. Invite them from Invite friends.", "warning")
         elif kind == "date":
@@ -1863,6 +1899,7 @@ def chat(note_id):
                     """,
                     chat_id, me_id, place, when.isoformat(timespec="minutes"),
                 )
+                push_new_message(other_id, notes, chat_id, f"Wants to go on a date: {place}, {format_date_plan(when.isoformat(timespec='minutes'))}")
         else:
             abort(400)
         return redirect(f"/chat/{chat_id}")
@@ -2054,7 +2091,7 @@ def chat_for(note_id):
 @setup_required
 def send_voice(note_id):
     """Save a voice message recorded in the browser (see static/voice.js)."""
-    chat_id, notes, _ = chat_for(note_id)
+    chat_id, notes, other_id = chat_for(note_id)
     if any(n["blocked"] for n in notes):
         return jsonify(error="This conversation has been closed."), 403
     audio = request.files.get("audio")
@@ -2070,6 +2107,7 @@ def send_voice(note_id):
     audio.save(os.path.join(voice_folder(), filename))
     db.execute("INSERT INTO messages (note_id, sender_id, kind, body) VALUES (?, ?, 'voice', ?)",
                chat_id, g.user["id"], filename)
+    push_new_message(other_id, notes, chat_id, "Sent a voice message 🎤")
     return jsonify(ok=True)
 
 
@@ -2427,6 +2465,9 @@ def ensure_weekly_matching():
             with MATCHING_LOCK:
                 if not matching_has_run(w):
                     weekly_matching.run(db, w)
+                    waiting = [r["user_id"] for r in db.execute(
+                        "SELECT DISTINCT user_id FROM notifications WHERE kind = 'huzz' AND seen = 0")]
+                    push.send(db.current(), waiting, "Harvard Hinge", "Your Weekly Match is here 👀", "/")
         MATCHED_WEEKS.add((world(), w))   # remembered, so later requests skip the database check
 
 
@@ -2769,3 +2810,220 @@ def strava_callback():
     else:
         flash("Strava didn't accept the connection. Please try again.", "danger")
     return redirect("/connections")
+
+
+# ---------------------------------------------------------------------------
+# Installing the app, push notifications, privacy, reports, and deleting
+# your account (what the App Store and Google Play require of a dating app).
+# ---------------------------------------------------------------------------
+
+@app.route("/sw.js")
+def service_worker():
+    """The service worker (static/sw.js), served from the top of the site so
+    it covers every page: it makes the app installable and shows pushes."""
+    response = send_from_directory(os.path.join(app.root_path, "static"), "sw.js",
+                                   mimetype="text/javascript", max_age=0)
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
+
+@app.route("/push/key")
+def push_key():
+    """The public half of the push key pair, or null if push isn't set up."""
+    return jsonify(key=push.public_key() if push.is_configured() else None)
+
+
+@app.route("/push/subscribe", methods=["POST"])
+@login_required
+def push_subscribe():
+    """Remember this device's push subscription for the logged-in user."""
+    data = request.get_json(silent=True) or {}
+    endpoint, keys = data.get("endpoint"), data.get("keys") or {}
+    if not (isinstance(endpoint, str) and endpoint.startswith("https://") and len(endpoint) < 1000
+            and isinstance(keys.get("p256dh"), str) and isinstance(keys.get("auth"), str)):
+        return jsonify(error="Bad subscription."), 400
+    db.execute(
+        """INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)
+           ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth""",
+        g.user["id"], endpoint, keys["p256dh"][:200], keys["auth"][:200],
+    )
+    return jsonify(ok=True)
+
+
+@app.route("/push/unsubscribe", methods=["POST"])
+@login_required
+def push_unsubscribe():
+    endpoint = (request.get_json(silent=True) or {}).get("endpoint")
+    db.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?", endpoint, g.user["id"])
+    return jsonify(ok=True)
+
+
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL")   # shown on the privacy and terms pages
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html", contact=CONTACT_EMAIL)
+
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html", contact=CONTACT_EMAIL)
+
+
+REPORT_REASONS = [
+    ("fake", "Fake profile or not a Harvard student"),
+    ("harassment", "Harassment or threats"),
+    ("explicit", "Nude or sexual content"),
+    ("hate", "Hate speech"),
+    ("underage", "Might be under 18"),
+    ("spam", "Spam or scam"),
+    ("unmasking", "Trying to find out who secret admirers are"),
+    ("other", "Something else"),
+]
+
+
+def report_form(reported_id, chat_id, label, back):
+    """Show the report form, or save the report. label is how the reporter
+    knows this person ("Secret admirer" in an anonymous chat: a report never
+    tells the reporter who someone is)."""
+    me_id = g.user["id"]
+    if reported_id == me_id:
+        abort(404)
+    if request.method == "GET":
+        return render_template("report.html", label=label, reasons=REPORT_REASONS, chat_id=chat_id, back=back)
+    reason = request.form.get("reason")
+    details = request.form.get("details", "").strip()[:1000]
+    if reason not in dict(REPORT_REASONS):
+        flash("Please choose what's wrong.", "danger")
+        return render_template("report.html", label=label, reasons=REPORT_REASONS, chat_id=chat_id, back=back), 400
+    person = db.execute("SELECT name, email FROM users WHERE id = ?", reported_id)[0]
+    db.execute(
+        """INSERT INTO reports (reporter_id, reporter_name, reported_id, reported_name, reported_email, chat_id, reason, details)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        me_id, g.user["name"], reported_id, person["name"], person["email"], chat_id, reason, details,
+    )
+    if chat_id and request.form.get("block"):
+        db.execute(
+            """UPDATE notes SET blocked = 1
+               WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)""",
+            me_id, reported_id, reported_id, me_id,
+        )
+        flash("Thanks for telling us. We'll review it, and you won't hear from them again.", "success")
+        return redirect("/roster")
+    flash("Thanks for telling us. We'll review it soon.", "success")
+    return redirect(back)
+
+
+@app.route("/report/user/<int:user_id>", methods=["GET", "POST"])
+@setup_required
+def report_user(user_id):
+    """Report someone from their profile."""
+    rows = db.execute("SELECT * FROM users WHERE id = ?", user_id)
+    if not rows:
+        abort(404)
+    return report_form(user_id, None, rows[0]["name"], f"/profile/{user_id}")
+
+
+@app.route("/report/chat/<int:note_id>", methods=["GET", "POST"])
+@setup_required
+def report_chat(note_id):
+    """Report the other person in a conversation, even a secret admirer."""
+    chat_id, notes, other_id = chat_for(note_id)
+    can_see_them = describe_pair(g.user["id"], notes)[2]
+    label = db.execute("SELECT name FROM users WHERE id = ?", other_id)[0]["name"] if can_see_them else "this secret admirer"
+    return report_form(other_id, chat_id, label, f"/chat/{chat_id}")
+
+
+def is_admin(user=None):
+    """Moderators: the Harvard emails listed in ADMIN_EMAILS (comma-separated)."""
+    user = user or g.user
+    admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
+    return bool(user) and user["email"].lower() in admins
+
+
+app.jinja_env.globals["is_admin"] = is_admin
+
+
+@app.route("/admin/reports", methods=["GET", "POST"])
+@setup_required
+def admin_reports():
+    """Review reports: dismiss one, or delete the reported account."""
+    if not is_admin():
+        abort(404)
+    if request.method == "POST":
+        report = db.execute("SELECT * FROM reports WHERE id = ?", int_in(request.form.get("id"), 1, 10**9))
+        if not report:
+            abort(404)
+        report = report[0]
+        if request.form.get("action") == "remove":
+            if db.execute("SELECT 1 FROM users WHERE id = ?", report["reported_id"]):
+                delete_account(report["reported_id"])
+            db.execute("UPDATE reports SET status = 'removed' WHERE reported_id = ? AND status = 'open'", report["reported_id"])
+            flash(f"{report['reported_name']}'s account was deleted.", "success")
+        else:
+            db.execute("UPDATE reports SET status = 'dismissed' WHERE id = ?", report["id"])
+            flash("Report dismissed.", "success")
+        return redirect("/admin/reports")
+    reports = db.execute("SELECT * FROM reports ORDER BY status = 'open' DESC, id DESC LIMIT 200")
+    counts = {}
+    for r in reports:
+        counts[r["reported_id"]] = counts.get(r["reported_id"], 0) + 1
+    return render_template("admin_reports.html", reports=reports, reasons=dict(REPORT_REASONS), counts=counts)
+
+
+def delete_account(user_id):
+    """Delete a person and everything about them: their profile, photo,
+    answers, likes, conversations (with the voice messages in them),
+    notifications, linked accounts, and devices. Reports stay on record."""
+    user = db.execute("SELECT * FROM users WHERE id = ?", user_id)
+    if not user:
+        return
+    user = user[0]
+    chats = [n["id"] for n in db.execute("SELECT id FROM notes WHERE sender_id = ? OR recipient_id = ?", user_id, user_id)]
+    voice = db.execute("SELECT body FROM messages WHERE kind = 'voice' AND (sender_id = ? OR note_id IN (?))",
+                       user_id, chats or [0])
+    if chats:
+        db.execute("DELETE FROM messages WHERE note_id IN (?)", chats)
+        db.execute("DELETE FROM calls WHERE chat_id IN (?)", chats)
+        db.execute("DELETE FROM chat_reads WHERE chat_id IN (?)", chats)
+        db.execute("DELETE FROM opened_chats WHERE chat_id IN (?)", chats)
+        db.execute("DELETE FROM notifications WHERE chat_id IN (?) OR note_id IN (?)", chats, chats)
+    db.execute("DELETE FROM messages WHERE sender_id = ?", user_id)
+    db.execute("DELETE FROM calls WHERE caller_id = ?", user_id)
+    db.execute("DELETE FROM notifications WHERE user_id = ? OR actor_id = ?", user_id, user_id)
+    if chats:
+        db.execute("DELETE FROM notes WHERE id IN (?)", chats)
+    for table, columns in [
+        ("matches", ("user_a", "user_b")), ("answers", ("user_id",)), ("preferences", ("user_id",)),
+        ("personality", ("user_id",)), ("profile_views", ("viewer_id", "viewed_id")), ("invites", ("inviter_id",)),
+        ("dismissed", ("user_id", "dismissed_id")), ("google_tokens", ("user_id",)), ("calendar_busy", ("user_id",)),
+        ("linked_accounts", ("user_id",)), ("interests", ("user_id",)), ("chat_reads", ("user_id",)),
+        ("opened_chats", ("user_id",)), ("spotify_accounts", ("user_id",)), ("listening", ("listener_id", "host_id")),
+        ("push_subscriptions", ("user_id",)),
+    ]:
+        db.execute(f"DELETE FROM {table} WHERE " + " OR ".join(f"{c} = ?" for c in columns), *([user_id] * len(columns)))
+    db.execute("UPDATE users SET invited_by = NULL WHERE invited_by = ?", user_id)
+    db.execute("DELETE FROM users WHERE id = ?", user_id)
+    for filename in [user["photo"], os.path.splitext(user["photo"])[0] + "-sm.jpg" if user["photo"] else None]:
+        if filename and os.path.exists(os.path.join(uploads_folder(), filename)):
+            os.remove(os.path.join(uploads_folder(), filename))
+    for row in voice:
+        path = os.path.join(voice_folder(), row["body"])
+        if os.path.exists(path):
+            os.remove(path)
+
+
+@app.route("/settings/delete", methods=["GET", "POST"])
+@login_required
+def delete_my_account():
+    """Delete your own account, for good (Settings -> Delete account)."""
+    if request.method == "GET":
+        return render_template("delete_account.html")
+    if request.form.get("confirm", "").strip().upper() != "DELETE":
+        flash('Type DELETE to confirm.', "danger")
+        return render_template("delete_account.html"), 400
+    delete_account(g.user["id"])
+    session.clear()
+    flash("Your account and everything in it has been deleted.", "success")
+    return redirect("/")

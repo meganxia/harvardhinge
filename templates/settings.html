@@ -45,10 +45,37 @@
     </a>
 </div>
 
+{% if is_admin() %}
+<div class="card px-3 mb-4">
+    <a class="list-row" href="/admin/reports">
+        <i class="bi bi-shield-check fs-5 text-crimson"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">Review reports</div><div class="small text-muted">You're a moderator</div></div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+</div>
+{% endif %}
+
+<div class="card px-3 mb-4">
+    <a class="list-row" href="/privacy">
+        <i class="bi bi-file-lock fs-5 text-crimson"></i>
+        <div class="flex-grow-1 fw-semibold">Privacy policy</div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+    <a class="list-row" href="/terms">
+        <i class="bi bi-file-text fs-5 text-crimson"></i>
+        <div class="flex-grow-1 fw-semibold">Terms of use</div>
+        <i class="bi bi-chevron-right text-muted"></i>
+    </a>
+</div>
+
 <div class="card px-3">
     <a class="list-row" href="/logout">
         <i class="bi bi-box-arrow-right fs-5 text-crimson"></i>
         <div class="flex-grow-1 fw-semibold">Log out</div>
+    </a>
+    <a class="list-row" href="/settings/delete">
+        <i class="bi bi-trash3 fs-5 text-danger"></i>
+        <div class="flex-grow-1 fw-semibold text-danger">Delete account</div>
     </a>
 </div>
 {% endblock %}

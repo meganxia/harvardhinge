@@ -21,6 +21,13 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="/static/styles.css" rel="stylesheet">
     <link href="/static/logo.svg" rel="icon" type="image/svg+xml">
+    {# Installable as an app (static/manifest.webmanifest, static/sw.js). #}
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#a51c30">
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Harvard Hinge">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Harvard Hinge: {% block title %}{% endblock %}</title>
     {% if embed %}
         {# Inside the desktop profile pop-up: links and forms open in the page around it. #}
@@ -184,6 +191,7 @@
     {% endif %}
 
     <script src="/static/sounds.js"></script>
+    {% if not embed %}<script src="/static/pwa.js" data-signed-in="{{ 1 if g.user else 0 }}"></script>{% endif %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

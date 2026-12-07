@@ -64,6 +64,18 @@ To run it on Render:
 2. Under Environment, set `BETA=1`, `DATA_DIR=/var/data`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`.
 3. In the Google Cloud Console, add `https://<your-site>/auth/harvard/callback` as a redirect URI and add each tester's Harvard email as a test user.
 
+## Installing as an app, notifications, and safety
+
+- **Install:** on a phone, open the site and choose Share → Add to Home Screen (iPhone) or Install app (Android). It opens full screen with its own icon.
+- **Push notifications** (likes, matches, messages, and the Weekly Match, even when the app is closed): run `python push.py` once, then set the two keys it prints, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Without them, notifications only show while the site is open. On iPhone they need the app on the Home Screen.
+- **Reports:** every profile and chat has Report. Set `ADMIN_EMAILS` (comma-separated) to the moderators' Harvard emails; they get Review reports in Settings, where they can dismiss a report or delete the account.
+- **Privacy and terms:** at `/privacy` and `/terms`. Set `CONTACT_EMAIL` to show a contact address on them.
+- **Deleting an account:** Settings → Delete account removes everything about that person.
+
+## Tests
+
+From the project folder: `python seed.py`, then `python tests/test_normal.py`, `python tests/test_store.py`, and `python tests/test_beta.py <an empty folder>`.
+
 ## Notes
 
 - `make_portraits.py`, `make_sounds.py`, and `make_gifs.py` generated the headshot crops, notification sounds, and chat stickers. The app doesn't need to run them.

@@ -1531,3 +1531,8 @@ form:last-child > .list-row-button { border-bottom: none; }
 .avatar.on-air, .face .avatar.on-air, .face:hover .avatar.on-air {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--crimson), 0 0 14px 6px rgba(200, 48, 74, 0.5);
 }
+
+/* Privacy policy and terms (privacy.html, terms.html). */
+.legal h2 { font-size: 1.05rem; font-weight: 700; margin: 1.2rem 0 0.4rem; }
+.legal ul { padding-left: 1.2rem; }
+.legal li { margin-bottom: 0.3rem; }

@@ -62,10 +62,15 @@
     }
 
     // Any button with data-enable-notifications asks for permission.
+    // On iPhone, notifications only work once Harvard Hinge is on the Home Screen.
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     document.querySelectorAll("[data-enable-notifications]").forEach(button => {
         if (!window.Notification) {
             button.disabled = true;
-            button.textContent = "This browser doesn't support notifications";
+            button.textContent = iphone && !installed
+                ? "First add Harvard Hinge to your Home Screen (Share → Add to Home Screen)"
+                : "This browser doesn't support notifications";
             return;
         }
         if (Notification.permission === "granted") {
@@ -73,6 +78,9 @@
         }
         button.addEventListener("click", async () => {
             const result = await Notification.requestPermission();
+            if (result === "granted" && window.hingePush) {
+                await window.hingePush.enable();   // also when the app is closed (static/pwa.js)
+            }
             button.textContent = result === "granted" ? "Notifications are on ✓" : "Notifications are blocked in your browser settings";
         });
     });

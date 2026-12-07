@@ -1,0 +1,42 @@
+{% extends "layout.html" %}
+{% set back_url = "/settings" if g.user else "/" %}
+
+{% block title %}Terms{% endblock %}
+
+{% block main %}
+<article class="card p-3 mb-4 legal">
+<h1 class="page-title">Terms of use</h1>
+<p class="small text-muted">Last updated December 7, 2026</p>
+
+<p>By using Harvard Hinge you agree to these terms. Harvard Hinge is a student project, not affiliated with or endorsed by Harvard University.</p>
+
+<h2>Who can join</h2>
+<p>You must be a current Harvard student, 18 or older, signing in with your own HarvardKey. One account per person.</p>
+
+<h2>Be decent</h2>
+<p>Don't:</p>
+<ul>
+    <li>harass, threaten, stalk, or bully anyone, here or because of something here;</li>
+    <li>post nudity, sexual content, violence, or hate speech;</li>
+    <li>pretend to be someone else, or use photos that aren't you;</li>
+    <li>try to find out who a secret admirer is, or share screenshots that expose someone;</li>
+    <li>spam, scam, sell anything, or collect other people's information;</li>
+    <li>try to break, overload, or get around how the app works.</li>
+</ul>
+<p>Use Report on any profile or chat if someone breaks these rules. We may remove content or delete accounts that do, without warning.</p>
+
+<h2>Your content</h2>
+<p>What you post stays yours. You let us store and show it to other members so the app works. You can delete it, and your account, at any time.</p>
+
+<h2>Meeting in person</h2>
+<p>We don't run background checks. Meet in public places, tell a friend where you'll be, and trust your instincts. If you're in danger, call 911 or Harvard University Police at (617) 495-1212.</p>
+
+<h2>No guarantees</h2>
+<p>Harvard Hinge is offered as is, in beta. It may change, break, or shut down, and we can't promise you'll find a match. We aren't responsible for how members act.</p>
+
+<h2>Changes</h2>
+<p>If these terms change, we'll update the date above. Using the app after that means you accept the new terms.</p>
+
+<p>See also our <a href="/privacy">privacy policy</a>.{% if contact %} Questions: <a href="mailto:{{ contact }}">{{ contact }}</a>.{% endif %}</p>
+</article>
+{% endblock %}

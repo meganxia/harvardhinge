@@ -316,3 +316,32 @@ CREATE TABLE listening (
     started_at   DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX listening_host ON listening (host_id);
+
+-- Push notifications (push.py): one row per device or browser that turned
+-- notifications on. endpoint is the address at that browser's push service.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    endpoint    TEXT NOT NULL UNIQUE,
+    p256dh      TEXT NOT NULL,
+    auth        TEXT NOT NULL,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS push_subscriptions_user ON push_subscriptions (user_id);
+
+-- Reports about someone (Report on a profile or in a chat), reviewed at
+-- /admin/reports. Plain ids, not REFERENCES: a report stays on record after
+-- either account is deleted, with the names as they were.
+CREATE TABLE IF NOT EXISTS reports (
+    id             INTEGER PRIMARY KEY,
+    reporter_id    INTEGER,
+    reporter_name  TEXT,
+    reported_id    INTEGER NOT NULL,
+    reported_name  TEXT,
+    reported_email TEXT,
+    chat_id        INTEGER,                         -- the conversation, if reported from one
+    reason         TEXT NOT NULL,
+    details        TEXT,
+    status         TEXT NOT NULL DEFAULT 'open',    -- open, dismissed, or removed (account deleted)
+    created_at     DATETIME DEFAULT CURRENT_TIMESTAMP
+);

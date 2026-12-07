@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{# Moderators (ADMIN_EMAILS) review reports here (admin_reports() in app.py). #}
+{% set back_url = "/settings" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block main %}
+<h1 class="page-title">Reports</h1>
+{% if not reports %}
+    <p class="text-muted">No reports yet.</p>
+{% endif %}
+{% for r in reports %}
+    <div class="card p-3 mb-2 {{ 'opacity-50' if r.status != 'open' }}">
+        <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>#{{ r.id }} · {{ r.created_at }}</span>
+            <span class="badge {{ 'text-bg-danger' if r.status == 'open' else 'text-bg-secondary' }}">{{ r.status }}</span>
+        </div>
+        <div class="fw-semibold">{{ reasons.get(r.reason, r.reason) }}</div>
+        <div class="small">
+            Reported: <a href="/profile/{{ r.reported_id }}">{{ r.reported_name }}</a> ({{ r.reported_email }})
+            {% if counts[r.reported_id] > 1 %}<span class="badge text-bg-warning">{{ counts[r.reported_id] }} reports</span>{% endif %}
+            <br>By: {{ r.reporter_name }}{% if r.chat_id %} · from a chat{% endif %}
+        </div>
+        {% if r.details %}<div class="small mt-2 p-2 rounded" style="background: var(--surface-2, rgba(0,0,0,.05))">{{ r.details }}</div>{% endif %}
+        {% if r.status == "open" %}
+            <form method="post" class="d-flex gap-2 mt-2">
+                <input type="hidden" name="id" value="{{ r.id }}">
+                <button class="btn btn-soft btn-sm flex-fill" name="action" value="dismiss">Dismiss</button>
+                <button class="btn btn-danger btn-sm flex-fill" name="action" value="remove"
+                        onclick="return confirm('Delete this account and everything in it? This can\'t be undone.')">Delete their account</button>
+            </form>
+        {% endif %}
+    </div>
+{% endfor %}
+{% endblock %}

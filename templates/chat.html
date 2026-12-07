@@ -120,6 +120,8 @@
     <form action="/chat/{{ chat_id }}/block" method="post" class="chat-block text-center mt-3"
           onsubmit="return confirm('Close this conversation? Neither of you will be able to message the other again.');">
         <button class="btn btn-link btn-sm text-muted" type="submit">Block</button>
+        <span class="text-muted small">·</span>
+        <a class="btn btn-link btn-sm text-muted" href="/report/chat/{{ chat_id }}">Report</a>
     </form>
 
     <!-- The message bar and its tools stay docked at the bottom of the screen,

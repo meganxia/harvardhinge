@@ -48,6 +48,8 @@
 
 <form action="/suggested/{{ person.id }}/dismiss" method="post" class="text-center">
     <button class="btn btn-link btn-sm text-muted" type="submit">Not interested</button>
+    <span class="text-muted small">·</span>
+    <a class="btn btn-link btn-sm text-muted" href="/report/user/{{ person.id }}">Report</a>
 </form>
 {{ m.like_modal(max_note_length) }}
 {% endblock %}

@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{# Report someone (report_form() in app.py). For a secret admirer, label is
+   "this secret admirer": reporting never reveals who anyone is. #}
+{% set back_url = back %}
+
+{% block title %}Report{% endblock %}
+
+{% block main %}
+<h1 class="page-title">Report {{ label }}</h1>
+<form method="post" class="card p-3 mb-3">
+    <p class="small text-muted">Reports are private: {{ "they" if label != "this secret admirer" else "the admirer" }} won't know you reported them. Someone from Harvard Hinge reviews every report.</p>
+    <div class="fw-semibold mb-2">What's wrong?</div>
+    {% for key, text in reasons %}
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="reason" id="reason-{{ key }}" value="{{ key }}" required>
+            <label class="form-check-label" for="reason-{{ key }}">{{ text }}</label>
+        </div>
+    {% endfor %}
+    <textarea class="form-control my-3" name="details" rows="4" maxlength="1000" placeholder="Anything else we should know? (optional)"></textarea>
+    {% if chat_id %}
+        <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" role="switch" name="block" id="block" checked>
+            <label class="form-check-label" for="block">Also block them <span class="small text-muted d-block">They won't be able to message or like you again.</span></label>
+        </div>
+    {% endif %}
+    <button class="btn btn-crimson ig-button w-100" type="submit">Send report</button>
+</form>
+<p class="small text-muted text-center">If you're in danger, call 911 or Harvard University Police at (617) 495-1212.</p>
+{% endblock %}
