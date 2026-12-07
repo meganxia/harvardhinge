@@ -6,3 +6,5 @@ hinge.db
 .DS_Store
 .env
 demo_snapshot.db
+beta.db
+beta_uploads/

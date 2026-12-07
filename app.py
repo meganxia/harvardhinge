@@ -26,7 +26,7 @@ from urllib.parse import quote
 
 from cs50 import SQL
 from flask import (
-    Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
+    Flask, Response, abort, flash, g, has_request_context, jsonify, redirect, render_template, request,
     send_from_directory, session, url_for,
 )
 from flask_session import Session
@@ -57,9 +57,44 @@ app = Flask(__name__)
 # build correct https:// links (needed for the Google sign-in callback).
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
+# ---------------------------------------------------------------------------
+# Beta mode: real Harvard students and the demo, side by side.
+#
+# Without BETA=1 (a local copy, cs50.dev, the free demo link) there is one
+# world: hinge.db, filled with fake students by seed.py, which the demo
+# resets at every demo login.
+#
+# With BETA=1 there are two worlds that never meet:
+#   - the demo world: hinge.db and uploads/ as above. "Try the demo" and
+#     the fake students' email-and-password logins use it, and it still
+#     resets at every demo login.
+#   - the real world: beta.db and beta_uploads/ in DATA_DIR (put that on
+#     a persistent disk). Only people who sign in with HarvardKey are here,
+#     so they only ever see real students, and nothing ever resets it.
+# Each browser's session remembers its world (session["world"]), and `db`
+# (WorldDB below) sends every query to that world's database.
+# ---------------------------------------------------------------------------
+BETA = os.environ.get("BETA") == "1"
+DATA_DIR = os.environ.get("DATA_DIR") or app.root_path
+DEMO_DB = os.path.join(app.root_path, "hinge.db")
+REAL_DB = os.path.join(DATA_DIR, "beta.db")
+
+
+def world():
+    """"demo" or "real": which world this request belongs to."""
+    if not BETA:
+        return "demo"
+    if has_request_context():
+        return session.get("world", "real")
+    return "real"
+
+
 # Store sessions on the server's filesystem (as in Finance), not in cookies.
+# In beta mode they live in DATA_DIR too, so people stay signed in across deploys.
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
+if BETA:
+    app.config["SESSION_FILE_DIR"] = os.path.join(DATA_DIR, "flask_session")
 # Browsers may reuse CSS, scripts, and images in static/ for 10 minutes
 # instead of asking for them again on every page.
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 600
@@ -68,11 +103,43 @@ Session(app)
 # Photos are saved here, outside static/, so they're only served through
 # the /photo route, which checks that the viewer is logged in and that the
 # owner hasn't hidden their photo.
-UPLOAD_FOLDER = os.path.join(app.root_path, "uploads")
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+# Each world has its own folder (see "Beta mode" above).
+DEMO_UPLOADS = os.path.join(app.root_path, "uploads")
+REAL_UPLOADS = os.path.join(DATA_DIR, "beta_uploads")
+for folder in [DEMO_UPLOADS] + ([REAL_UPLOADS] if BETA else []):
+    os.makedirs(os.path.join(folder, "voice"), exist_ok=True)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # reject uploads over 5 MB
 
-db = SQL("sqlite:///hinge.db")
+
+def uploads_folder():
+    """This request's world's folder of photos (and voice/ for voice messages)."""
+    return REAL_UPLOADS if world() == "real" else DEMO_UPLOADS
+
+
+def voice_folder():
+    return os.path.join(uploads_folder(), "voice")
+
+
+if BETA and not os.path.exists(REAL_DB):
+    # The real world starts empty: just the tables, no fake students.
+    import sqlite3
+    with open(os.path.join(app.root_path, "schema.sql")) as f, sqlite3.connect(REAL_DB) as fresh:
+        fresh.executescript(f.read())
+
+
+class WorldDB:
+    """Looks like cs50's SQL (db.execute(...)) but runs each query on this
+    request's world's database (see "Beta mode" above)."""
+
+    def __init__(self):
+        self.demo = SQL(f"sqlite:///{DEMO_DB}")
+        self.real = SQL(f"sqlite:///{REAL_DB}") if BETA else None
+
+    def execute(self, sql, *args, **kwargs):
+        return (self.real if world() == "real" else self.demo).execute(sql, *args, **kwargs)
+
+
+db = WorldDB()
 
 MAX_NOTE_LENGTH = 280
 MAX_STATUS_LENGTH = 60     # Instagram-style notes on the Roster
@@ -87,7 +154,7 @@ SETUP_DONE = 3
 DEMO_EMAIL = "demo@college.harvard.edu"   # the seeded demo account ("Try the demo")
 
 # Make these available in every template.
-app.jinja_env.globals.update(format_height=format_height, POLITICS=POLITICS)
+app.jinja_env.globals.update(format_height=format_height, POLITICS=POLITICS, beta=BETA)
 
 
 def on_air(user_id):
@@ -147,7 +214,10 @@ def load_user():
 
 def log_in(user_id):
     """Start a fresh session for user_id, stamped with their password hash."""
+    here = session.get("world")
     session.clear()
+    if here:
+        session["world"] = here   # which database this account is in (see "Beta mode")
     session["user_id"] = user_id
     session["stamp"] = login_stamp(db.execute("SELECT hash FROM users WHERE id = ?", user_id)[0]["hash"])
 
@@ -268,7 +338,7 @@ def save_photo(file, user_id):
     # A random filename means nobody can guess other users' photo URLs, and
     # it never contains anything from the user's original filename.
     filename = f"{user_id}-{secrets.token_hex(8)}.{extension}"
-    file.save(os.path.join(UPLOAD_FOLDER, filename))
+    file.save(os.path.join(uploads_folder(), filename))
     return filename
 
 
@@ -290,6 +360,10 @@ def register():
     """New accounts come from "Sign up with HarvardKey" (harvard_login). This
     email-and-password form is the fallback for servers without HarvardKey
     set up, such as a local demo."""
+    if BETA:
+        # Real students join with HarvardKey only, so every account is a verified Harvard student.
+        flash("Sign up with HarvardKey to join.", "info")
+        return redirect("/login")
     if request.method == "GET":
         return render_template("register.html", harvardkey=harvardkey.is_configured(), invited_by=inviter_name())
 
@@ -342,6 +416,8 @@ def login():
 
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
+    if BETA:
+        session["world"] = "demo"   # only the demo's fake students have passwords
     rows = db.execute("SELECT * FROM users WHERE email = ?", email)
     if len(rows) != 1 or not check_password_hash(rows[0]["hash"], password):
         flash("Invalid email or password.", "danger")
@@ -385,6 +461,8 @@ def harvard_callback():
     """HarvardKey sends people back here. Log them in, or make their account
     (with their Harvard name and email) and start sign-up."""
     expected = session.pop("harvard_state", None)
+    if BETA:
+        session["world"] = "real"   # HarvardKey sign-ins are real students (see "Beta mode")
     if not expected or request.args.get("state") != expected or not request.args.get("code"):
         flash("Sign-in didn't finish. Please try again.", "warning")
         return redirect("/login")
@@ -420,7 +498,7 @@ def reset_demo():
     into hinge.db with SQLite's backup, which is safe while the server runs."""
     import sqlite3
     import seed
-    database = os.path.join(app.root_path, "hinge.db")
+    database = DEMO_DB
     with DEMO_LOCK:
         fresh = False
         if os.path.exists(DEMO_SNAPSHOT):
@@ -429,7 +507,7 @@ def reset_demo():
             fresh = made is not None and made[0] == today()
         if not fresh:
             seed.DATABASE = database
-            seed.UPLOADS = UPLOAD_FOLDER
+            seed.UPLOADS = DEMO_UPLOADS
             seed.main()
             # Run any weekly matching that's due now, so it's in the snapshot.
             week = current_week()
@@ -452,13 +530,16 @@ def reset_demo():
             target.commit()
             snap.close()
             target.close()
-        MATCHED_WEEKS.clear()   # the restored database decides what has run
+        # The restored database decides what has run.
+        MATCHED_WEEKS.difference_update({key for key in MATCHED_WEEKS if key[0] == "demo"})
 
 
 @app.route("/demo", methods=["POST"])
 def demo_login():
     """"Try the demo" on the home page: log in as the seeded demo account,
-    after resetting everything (reset_demo())."""
+    after resetting everything (reset_demo()). In beta mode it's the demo
+    world, which never touches real students' data."""
+    session["world"] = "demo"
     reset_demo()
     rows = db.execute("SELECT id FROM users WHERE email = ?", DEMO_EMAIL)
     if not rows:
@@ -553,7 +634,7 @@ def setup_profile():
             return show_form(form, 400)
         # Delete the old photo so replaced headshots don't pile up on disk.
         if g.user["photo"]:
-            old = os.path.join(UPLOAD_FOLDER, g.user["photo"])
+            old = os.path.join(uploads_folder(), g.user["photo"])
             if os.path.exists(old):
                 os.remove(old)
 
@@ -742,12 +823,12 @@ def photo(user_id):
     # (seed.py makes them for the sample headshots), about a quarter the size.
     filename = rows[0]["photo"]
     small = os.path.splitext(filename)[0] + "-sm.jpg"
-    if request.args.get("sm") and os.path.exists(os.path.join(UPLOAD_FOLDER, small)):
+    if request.args.get("sm") and os.path.exists(os.path.join(uploads_folder(), small)):
         filename = small
     # The URL changes with each new photo (?v= in public_view), so the browser
     # can keep it for a day instead of downloading it again on every page.
     # "private": only this browser, never a shared cache, since it needs a login.
-    response = send_from_directory(UPLOAD_FOLDER, filename, max_age=86400)
+    response = send_from_directory(uploads_folder(), filename, max_age=86400)
     response.cache_control.private = True
     response.cache_control.public = False
     return response
@@ -1941,8 +2022,6 @@ def date_calendar_file(message_id):
 # Voice messages and voice calls
 # ---------------------------------------------------------------------------
 
-VOICE_FOLDER = os.path.join(UPLOAD_FOLDER, "voice")
-os.makedirs(VOICE_FOLDER, exist_ok=True)
 RING_SECONDS = 45  # an unanswered call counts as missed after this long
 MAX_SDP_LENGTH = 20000
 
@@ -1988,7 +2067,7 @@ def send_voice(note_id):
         return jsonify(error="That recording format isn't supported."), 400
 
     filename = f"{chat_id}-{secrets.token_hex(8)}.{extension}"
-    audio.save(os.path.join(VOICE_FOLDER, filename))
+    audio.save(os.path.join(voice_folder(), filename))
     db.execute("INSERT INTO messages (note_id, sender_id, kind, body) VALUES (?, ?, 'voice', ?)",
                chat_id, g.user["id"], filename)
     return jsonify(ok=True)
@@ -2009,7 +2088,7 @@ def play_voice(message_id):
     if not rows or g.user["id"] not in (rows[0]["a"], rows[0]["b"]):
         abort(404)
     filename = rows[0]["body"]
-    return send_from_directory(VOICE_FOLDER, filename, mimetype=AUDIO_TYPES[filename.rsplit(".", 1)[1]])
+    return send_from_directory(voice_folder(), filename, mimetype=AUDIO_TYPES[filename.rsplit(".", 1)[1]])
 
 
 def end_call(call, body):
@@ -2330,7 +2409,7 @@ def previous_week(week):
 
 
 MATCHING_LOCK = threading.Lock()
-MATCHED_WEEKS = set()   # weeks whose matching has already run
+MATCHED_WEEKS = set()   # (world, week) pairs whose matching has already run
 
 
 @app.before_request
@@ -2342,13 +2421,13 @@ def ensure_weekly_matching():
         return
     week = current_week()
     for w in (previous_week(week), week):
-        if w in MATCHED_WEEKS or now() < reveal_time(w):
+        if (world(), w) in MATCHED_WEEKS or now() < reveal_time(w):
             continue
         if not matching_has_run(w):
             with MATCHING_LOCK:
                 if not matching_has_run(w):
                     weekly_matching.run(db, w)
-        MATCHED_WEEKS.add(w)   # remembered, so later requests skip the database check
+        MATCHED_WEEKS.add((world(), w))   # remembered, so later requests skip the database check
 
 
 def latest_huzz(user_id):

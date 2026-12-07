@@ -31,7 +31,11 @@
                 <button class="btn btn-crimson w-100" type="submit">Log In</button>
             </form>
         </details>
-        <p class="text-center mt-3 mb-0 small">New here? <a href="/register">Create an account</a> · <a href="/">How it works</a></p>
+        {% if beta %}
+            <p class="text-center mt-3 mb-0 small">New here? Sign up with HarvardKey above · <a href="/">How it works</a></p>
+        {% else %}
+            <p class="text-center mt-3 mb-0 small">New here? <a href="/register">Create an account</a> · <a href="/">How it works</a></p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

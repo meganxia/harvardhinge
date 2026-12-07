@@ -54,6 +54,16 @@ Everything works without setup; the demo uses sample data. To connect real accou
 
 Each comes from that service's developer dashboard. The redirect URL is your address followed by `/calendar/callback`, `/auth/harvard/callback`, `/spotify/callback`, or `/strava/callback`. Letterboxd needs no key; you just type in a username.
 
+## Beta mode (real students)
+
+Setting `BETA=1` lets real Harvard students use the site while the demo keeps working. People who sign in with HarvardKey get their own database (`beta.db`) and photo folder (`beta_uploads/`), with no fake students. That data never resets. Try the demo and the fake students' logins still use the seeded `hinge.db`, which resets at every demo login. Email-and-password sign-up is turned off, so every real account is a verified Harvard student.
+
+To run it on Render:
+
+1. Switch the service to a paid instance and add a persistent disk mounted at `/var/data` (the free plan erases its files on every restart).
+2. Under Environment, set `BETA=1`, `DATA_DIR=/var/data`, `GOOGLE_CLIENT_ID`, and `GOOGLE_CLIENT_SECRET`.
+3. In the Google Cloud Console, add `https://<your-site>/auth/harvard/callback` as a redirect URI and add each tester's Harvard email as a test user.
+
 ## Notes
 
 - `make_portraits.py`, `make_sounds.py`, and `make_gifs.py` generated the headshot crops, notification sounds, and chat stickers. The app doesn't need to run them.
