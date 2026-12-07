@@ -494,6 +494,11 @@ a { color: var(--crimson); text-decoration: none; }
 }
 
 .match-avatars .avatar { border: 4px solid #fff; }
+/* Both photos on the match screen always get the same ring (the "listening"
+   aura's look), whether or not either person is playing Spotify right now. */
+.match-avatars .avatar, .match-avatars .avatar.on-air {
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--crimson), 0 0 14px 6px rgba(200, 48, 74, 0.5);
+}
 .match-avatars .left { animation: slide-left 0.7s ease-out both; margin-right: -18px; }
 .match-avatars .right { animation: slide-right 0.7s ease-out both; margin-left: -18px; }
 
@@ -1382,6 +1387,9 @@ form:last-child > .list-row-button { border-bottom: none; }
 .date-idea { display: flex; gap: 0.7rem; align-items: center; text-align: left; width: 100%; padding: 0.55rem 0.75rem;
              border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); color: var(--ink); font: inherit; }
 .date-idea:hover, .date-idea:focus { border-color: var(--crimson); }
+/* The picked idea stays highlighted (see chat.html). */
+.date-idea.chosen { border-color: var(--crimson); box-shadow: 0 0 0 1px var(--crimson); background: rgba(165, 28, 48, 0.08); }
+.chip-button.chosen { background: var(--crimson); border-color: var(--crimson); color: #fff; }
 .date-idea > .bi, .date-idea-icon { flex: 0 0 auto; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center;
                                      background: rgba(165, 28, 48, 0.1); color: var(--crimson); }
 

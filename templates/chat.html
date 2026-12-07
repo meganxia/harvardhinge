@@ -172,8 +172,7 @@
                 <div class="small text-muted mb-1"><i class="bi bi-stars"></i> Date ideas for you two</div>
                 <div class="date-ideas mb-2">
                     {% for idea in ideas %}
-                        <button class="date-idea" type="button" data-place="{{ idea.place }}"
-                                onclick="this.form.place.value = this.dataset.place">
+                        <button class="date-idea place-pick" type="button" data-place="{{ idea.place }}">
                             <i class="bi {{ idea.icon }}"></i>
                             <span><span class="fw-semibold d-block">{{ idea.title }}</span><span class="small text-muted">{{ idea.why }}</span></span>
                         </button>
@@ -185,7 +184,7 @@
                 <!-- A few classic Harvard Square date ideas (DATE_SPOTS in app.py) -->
                 <div class="chips mb-2">
                     {% for spot in date_spots[:4] %}
-                        <button class="chip chip-button" type="button" onclick="this.form.place.value = this.textContent.trim()"><i class="bi bi-geo-alt"></i> {{ spot }}</button>
+                        <button class="chip chip-button place-pick" type="button" data-place="{{ spot }}"><i class="bi bi-geo-alt"></i> {{ spot }}</button>
                     {% endfor %}
                 </div>
             {% endif %}
@@ -228,6 +227,25 @@
             button.classList.add("chosen");
         });
     });
+
+    // Tapping a date idea (or a Harvard Square spot) fills in the place and
+    // stays highlighted while the place box says that spot, so you can see
+    // what you picked. Typing something else clears the highlight.
+    const placeInput = document.querySelector("input[name=place]");
+    const picks = document.querySelectorAll(".place-pick");
+    function showPicked() {
+        picks.forEach(b => b.classList.toggle("chosen", placeInput && b.dataset.place === placeInput.value.trim()));
+    }
+    picks.forEach(function (button) {
+        button.addEventListener("click", function () {
+            placeInput.value = button.dataset.place;
+            showPicked();
+        });
+    });
+    if (placeInput) {
+        placeInput.addEventListener("input", showPicked);
+        showPicked();   // "Plan it" from a Weekly Match fills in the place already
+    }
 </script>
 <script src="/static/call.js"></script>
 <script src="/static/voice.js"></script>
