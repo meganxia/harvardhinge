@@ -1515,13 +1515,11 @@ form:last-child > .list-row-button { border-bottom: none; }
 .filter-chip .bi:first-child { color: var(--crimson); }
 .filter-clear { border-color: var(--line); color: var(--muted); }
 
-/* Listening on Spotify right now: a glowing crimson aura that breathes, so
-   it's easy to spot who's playing something (avatar() in macros.html; the
-   "Listening now" filter on Huzz Hunter shows just them). Reduce motion
-   keeps the glow, without the pulse. */
-@keyframes aura { 0%, 100% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--crimson), 0 0 10px 4px rgba(200, 48, 74, 0.4); }
-                  50% { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--crimson), 0 0 22px 9px rgba(200, 48, 74, 0.6); } }
+/* Listening on Spotify right now: a glowing crimson aura, so it's easy to
+   spot who's playing something (avatar() in macros.html; the "Listening now"
+   filter on Huzz Hunter shows just them). It stays still: animating a blurred
+   shadow repaints every glowing picture each frame, and with dozens of people
+   listening at once that made whole pages lag. */
 .avatar.on-air, .face .avatar.on-air, .face:hover .avatar.on-air {
     box-shadow: 0 0 0 2px var(--bg), 0 0 0 4.5px var(--crimson), 0 0 14px 6px rgba(200, 48, 74, 0.5);
-    animation: aura 2.6s ease-in-out infinite;
 }

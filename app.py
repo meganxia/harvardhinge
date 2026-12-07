@@ -945,7 +945,7 @@ def home():
       1. Your Weekly Match was just revealed (/huzz/reveal).
       2. Something happened since your last visit (/recap), one screen per
          notification: matches first, then each secret admirer.
-      3. A new weekly quiz opened (/huzz/new).
+    (A new weekly quiz doesn't interrupt: the Weekly Match tab gets a red dot.)
     Then the page: one card on top with today's like and the countdown
     to midnight (when it expires), your all-time matches and likes,
     "Suggested for you", then your matches and secret admirers (notifications).
@@ -956,14 +956,12 @@ def home():
         db.execute("UPDATE users SET last_intro_seen = ? WHERE id = ?", today(), me_id)
         if not g.user["reduce_motion"]:
             # "Next" only shows if more full-screen moments are waiting after this one.
-            more = (has_unseen(me_id, ["huzz", "like", "match", "connect"]) or new_quiz_waiting(g.user))
+            more = has_unseen(me_id, ["huzz", "like", "match", "connect"])
             return render_template("intro.html", more=more)
     if has_unseen(me_id, ["huzz"]):
         return redirect("/huzz/reveal")
     if has_unseen(me_id, ["like", "match", "connect"]):
         return redirect("/recap")
-    if new_quiz_waiting(g.user):
-        return redirect("/huzz/new")
 
     liked = None
     if sent:
